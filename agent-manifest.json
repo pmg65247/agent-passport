@@ -1,0 +1,93 @@
+{
+  "brand": "Agent Passport",
+  "networks": [
+    {
+      "name": "agent_passport",
+      "front_man": "passport_concierge",
+      "hocon": "./agent_passport.network.json",
+      "description": "Create and check open Agent Passports: look up agents, verify sealed replies, rank trust, forge a passport for your own agent, seal a reply and revoke a passport.",
+      "tags": [
+        "agent-passport",
+        "identity",
+        "verification",
+        "trust"
+      ],
+      "sample_queries": [
+        "Which agents in the trust directory can I trust most, and why?",
+        "Check the demo reply with id rogue-clone. Is it really from Aria?",
+        "Tell me about Ledger Guard: what can it do and what must it never do?",
+        "Forge a passport for my study-buddy agent. It reads my notes and makes flashcards, and it must never share my notes. My name is Pushpit.",
+        "Seal this reply as my agent: My notes are sorted and ready.",
+        "Revoke my agent's passport in this browser because my laptop was lost."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no partner agent sites. Verification uses this site's own public files and registered actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "agent_passport",
+    "front_man": "passport_concierge",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2563eb"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "agent_passport",
+        "front_man": "passport_concierge",
+        "aliases": [
+          "agent_passport",
+          "passport_concierge"
+        ],
+        "url": "agent_passport"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_passport_state",
+      "lookup_passport",
+      "verify_signed_message",
+      "rank_trust",
+      "create_passport",
+      "sign_reply",
+      "revoke_passport"
+    ]
+  },
+  "passports": {
+    "schema": "urn:agent-passport-directory:1",
+    "directory": "./passports/index.json",
+    "revocations": "./passports/revocations.json",
+    "demo": "./passports/demo.json",
+    "note": "Public Agent Passport files for example agents, the signed trust directory, the signed revocation list and the signed demo replies. See passports/README.md."
+  }
+}

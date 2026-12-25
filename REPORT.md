@@ -8,11 +8,11 @@ real cryptographic wax seals on its replies. It passes the challenge's own Stage
 
 | Check | Result |
 | --- | --- |
-| Unit tests (`node --test "tests/*.test.mjs"`) | **23 passed, 0 failed** |
+| Unit tests (`node --test "tests/*.test.mjs"`) | **78 passed, 0 failed** (23 original + 55 for the Trust lab upgrades) |
 | Network build/check (`node tools/build_network.mjs agent_passport.hocon --manifest agent-manifest.json --check`) | **OK**, generated files up to date |
 | Official conformance checker, files (`check_site.mjs <local url> --files-only`) | **All file checks PASS** (S1–R1; result line says FAIL only because `--files-only` skips the page check by design) |
 | Official conformance checker, files + page (`--local-site --scripted-only`) | **PASS** — P1 page.runs, P3 page.grounded, P4 page.asks, P5 page.partner, P6 page.key all PASS; P2 page.model skipped (no real Otari key in this environment) |
-| Real-browser end-to-end smoke test (`scripts/e2e-smoke.mjs`, Playwright + Chromium) | **All checks PASS**, no console or page errors; 9 screenshots saved in `screenshots/` |
+| Real-browser end-to-end smoke test (`scripts/e2e-smoke.mjs`, Playwright + Chromium) | **53 checks PASS**, no console or page errors; 16 screenshots saved in `screenshots/` (01–10 original, 11–16 Trust lab) |
 | GitHub push | Done during this session if the connected account allowed it — see "GitHub" below |
 | Devpost / YouTube / deployment | **Not done** (as instructed) |
 
@@ -175,6 +175,19 @@ Nothing is blocking. Two nice-to-haves:
 7. **Tests and evidence.** 23 unit tests, a build check, an official conformance PASS, and a real-browser
    e2e script that takes the screenshots.
 
+### Implemented in the upgrades pass (previous items 1–4 and 6–8 of the list below)
+
+- **Notary transparency log** — hash-chained, notary-signed `notary/log.json` + signed checkpoint; verifier,
+  proofs, UI, and a "Provable: revoked at T and nobody can hide it" line under REVOKED verdicts.
+- **Cross-site passport fetching** — consent card naming the exact origin and one GET, first-use key pinning,
+  visible warning on key change with accept / keep-old-pin.
+- **Key rotation and endorsement chains** — rotation records signed by old and new keys, `verifyWithHistory` so
+  old replies still verify, browser rotation in the keyring, endorsements verified and shown in trust reasons.
+- **Agent interop** — A2A card at `.well-known/agent-card.json`, read-only MCP server `tools/mcp-server.mjs`
+  (4 tools), and `networkFromPassport()` to load a one-agent peer network from any passport URL.
+- **Small but visible** — printable card with QR code, publish flow with exact file and path, five visitor
+  policies with time decay / endorsement bonus / block caps, and passport diffs between versions.
+
 ### Left for later (ranked by impact)
 
 1. **A hosted notary / transparency log for revocations and directory updates** (small Cloudflare Worker or
@@ -204,6 +217,66 @@ Nothing is blocking. Two nice-to-haves:
    of a passport.
 9. **Automated visual regression + accessibility sweep** in CI (axe + Playwright) and a language switch for
    plain-language verdicts.
+
+---
+
+---
+
+## 6. Trust lab upgrades (second pass) — what was done, what is left, how Pushpit uses it
+
+A second pass added the top items from the ranked list above as tab **5 · Trust lab** of the same static
+site, with new modules, tests, fixtures, docs and screenshots 11–16. Nothing in the original workbench
+behaviour was removed; all original tests and the conformance check still pass.
+
+### What was done
+
+| Item | Code / files | Tests | UI | Screenshot |
+| --- | --- | --- | --- | --- |
+| 1. Notary log for revocations and directory updates | `js/notary.js`, `notary/log.json`, `notary/checkpoint.json`, `scripts/build-upgrades.mjs` | `tests/notary.test.mjs` (14 tests: chain, tamper, removed entry, wrong signer, key swap, rollback vs checkpoint, proofs) | Tab 5 card 1: status, 6 entries, proof button, proof line; proof also appended under REVOKED demo/verifier verdicts | `11-trust-lab-notary.png` |
+| 2. Cross-site passport fetching with consent + key pinning | `js/crossfetch.js` | `tests/trustlab.test.mjs`: consent text rules, no fetch without consent/refusal, one GET with credentials omitted, seal check before pin, first-use pin, changed-key warning + accept, bad responses, external reply verify; plus e2e for the UI flow | Tab 5 card 2: consent card with exact lines, allow/deny, result, pin status, changed-key warning | `12-trust-lab-cross-site.png` |
+| 3. Key rotation + endorsement chains | `js/chain.js`, `passports/rotations.json`, `passports/endorsements.json`, `kepler-notes*.json`, `atlas-brief.json`, `upgrades-demo.json` | `tests/chain.test.mjs` (14 tests: fixtures, retired-key reply, late reply, tampered record, swapped new key, one-sided record, reused record, revoked old key, endorsements, bonus) | Tab 5 card 3: Verify with history, sample button, Rotate key in my keyring (record JSON shown), endorsements list | `13-trust-lab-rotation.png` |
+| 4. A2A card, MCP server, peer network from a passport URL | `.well-known/agent-card.json`, `tools/mcp-server.mjs`, `js/interop.js` | `tests/interop.test.mjs` (7 tests incl. spawning the MCP server and calling all 4 tools) | Tab 5 card 6: peer-network builder + interop panel | `16-trust-lab-card-publish-network.png` |
+| 5. QR printable card, publish flow, policies, diffs | `js/diff.js`, `js/policy.js`, `vendor/qrcode.js`, `css/upgrades.css`, `js/upgrades.js` | `tests/trustlab.test.mjs`: time decay, strict/listed/fresh/read-only blocks and the 25 cap, endorsement bonus/cap, rank order, diffs (identical, Kepler versions, all field kinds); e2e checks QR SVG, exact path, policy rows, diff table | Tab 5 cards 4–6 | `14-trust-lab-policies.png`, `15-trust-lab-diff.png`, `16-…png` |
+
+Also updated: `index.html` (tab 5, panel, CSS/QR/upgrades script), `.github/workflows/hydrate.yml` (QR library download,
+`build-upgrades.mjs` on first run, keeps `tools/mcp-server.mjs` when copying upstream tools), `scripts/e2e-smoke.mjs`
+(section 8, 29 new checks, screenshots 11–16 and refreshed 02), `README.md`, `ARCHITECTURE.md`.
+
+### What is left (honest)
+
+- **True hosting of the notary**: the log is a committed static file. A real deployment would keep the notary
+  key offline/KMS, write entries from a small service, and publish checkpoints to a second place (second host,
+  public repo commit, or witness) so a rollback of the log is visible to everyone. The UI and README state this.
+- **Rollback detection needs a trusted older checkpoint**: `verifyCheckpoint` catches a log shorter than the
+  checkpoint it is compared with; the site ships one checkpoint, so the outside copy is the missing piece.
+- **Rotation and backdating**: `sent_at` is sender-chosen, so a stolen old key could backdate a reply to before
+  the rotation. Revoking the old key and logging the rotation close it; the record alone narrows the window.
+- **Pins are per browser**: clearing site data forgets them, and there is no cross-device pin list yet.
+- **MCP server is read-only and local**: it reads this repository only; a hosted version (Streamable HTTP) and
+  an MCP tool that posts revocations would be the next step. The A2A card is descriptive (no live A2A server).
+- **Publish flow stops at the files**: no automatic commit/upload (deploy was out of scope by instruction).
+- No new third-party service, account, key or money was used. The only new dependency is the MIT QR encoder
+  (`vendor/qrcode.js`, pinned URL and byte size checked in CI).
+
+### How Pushpit uses it
+
+1. **Demoing to judges:** open tab **5 · Trust lab**. Press **Prove: quiz-sprite was revoked** → the proof line
+   "Provable … nobody can hide it". Run the live demo again: the REVOKED card now shows *notary entry #1* and the
+   fake-Aria card shows *entry #2*. Then show **Verify with history** → **Sample: reply from Kepler's retired key**
+   → VALID via the rotation record. All of this needs no key and no setup.
+2. **Showing the interactive upgrades:** type a short sentence in the card section, rotate your own passport's key
+   (created in tab 2), seal nothing new, then verify an old token in "Verify with history". Change the policy
+   dropdown to see the same passports re-scored and blocked. Diff Kepler before/after. Make the printable card
+   and print it. These are the six new screenshot moments (11–16).
+3. **Using the MCP server in another agent tool:** add the config from the README with the absolute path to
+   `tools/mcp-server.mjs`; ask the tool `lookup_passport` for `ledger-guard`, `verify_signed_message` for
+   `kepler-old-key`, or `prove_revocation` for `quiz-sprite`.
+4. **After the repo is pushed:** the hydration workflow rebuilds runtime/tools, fetches the QR file if missing,
+   builds the Trust lab files once (only if `notary/log.json` is missing), runs all 78 unit tests, the build
+   check and the 53-check browser test, then commits screenshots 11–16 and the generated files back. Check the
+   Actions tab: the run must be green and the commit message ends in `[skip ci]`.
+5. **Before Devpost:** use the new shots in the gallery (11–16) after the original 01–10; mention the 5-tab
+   workbench in the video script. Re-run the conformance check after any change to `index.html` (it still passes).
 
 ---
 

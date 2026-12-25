@@ -23,6 +23,7 @@ License: **MIT** (the bundled browser runtime in `runtime/` is Apache-2.0, see `
 | **Passport creator** | Pick a name, owner, purpose, capabilities (with an effect: read / write / irreversible), limits ("must never"), contact rule and expiry date. The browser generates an Ed25519 key pair, seals the passport and stores the private key as a **non-extractable** Web Crypto key in IndexedDB. Download or copy the passport JSON. Import an existing passport (its seal is checked first). |
 | **Verifier & signed replies** | Paste an `ap1.` token, a `#verify=` link or the raw envelope. The verifier fetches the sender's passport, checks both wax seals, the signed directory, revocation and dates, then shows a verdict (VALID, TAMPERED, CAUGHT, REVOKED, EXPIRED, UNKNOWN, MALFORMED) with every check written in plain words. Seal your own replies as your agent and share the token or link. |
 | **Trust directory** | Every passport is scored 0–100 and ranked, with every point and deduction listed. A bad seal, revocation or identity conflict caps the score at 15. Expired passports cap at 60. |
+| **Trust lab** (tab 5) | The five upgrades: a signed, hash-chained **notary log** for revocations (with "provable: revoked at time T and nobody can hide it"); **cross-site passport fetch** with a consent card and first-use key pinning; **key rotation** records and **endorsement** chains; per-visitor **trust policies** with time decay; passport **diffs**, a printable card with **QR code**, a one-click **publish** flow, and a peer-network / A2A / MCP interop panel. |
 | **Passport Desk** (AI chat) | A real open agent network in the browser: `passport_concierge` hands work to `identity_issuer`, `seal_verifier` and `trust_analyst`. Its tools are the page's own `website_*` actions. Add your own LLM key in **⚙ AI model settings**; revoking a passport asks you to confirm first. |
 
 ### Files that make it open
@@ -35,6 +36,10 @@ License: **MIT** (the bundled browser runtime in `runtime/` is Apache-2.0, see `
 | [`passports/index.json`](passports/index.json) | Signed trust directory: id → canonical URL + public key. |
 | [`passports/revocations.json`](passports/revocations.json) | Signed revocation list with reasons and dates. |
 | [`passports/*.json`](passports/) | Real example passports, the rogue clone and the signed demo replies (`demo.json`). |
+| [`notary/log.json`](notary/log.json), [`notary/checkpoint.json`](notary/checkpoint.json) | Signed, hash-chained notary log and its signed head checkpoint (revocations, directory update, key rotation, endorsements). |
+| [`passports/rotations.json`](passports/rotations.json), [`passports/endorsements.json`](passports/endorsements.json) | Key rotation records (signed by old and new keys) and "vouched by X" endorsements. |
+| [`.well-known/agent-card.json`](.well-known/agent-card.json) | A2A agent card describing the four passport skills. |
+| [`tools/mcp-server.mjs`](tools/mcp-server.mjs) | Small read-only MCP server (stdio JSON-RPC) exposing the passport tools to other agent systems. |
 | `runtime/` | Reference nsDeploy browser runtime (from the challenge's `agentify-website` skill). |
 | `site-actions.js` | Registers 7 `website_*` actions wrapping the page's own functions. |
 
@@ -80,10 +85,14 @@ cannot read your public files. Always serve over HTTP, not `file://`: the page f
 node --test "tests/*.test.mjs"
 ```
 
-23 tests cover canonical JSON, key generation (Ed25519 + ECDSA P-256 fallback), non-extractable private keys,
+78 tests cover canonical JSON, key generation (Ed25519 + ECDSA P-256 fallback), non-extractable private keys,
 passport sealing, tamper detection on text/passport/key, the rogue-clone catch, expired and revoked replies,
 local revocation, signed directory/revocation-list integrity, trust ranking, and a browser-style issue → sign →
-verify round trip. No network and no LLM key needed.
+verify round trip. The newer tests add the notary chain (tamper, removed entry, wrong signer, rollback against
+the checkpoint, revocation proofs), key rotation (old reply valid before rotation, rejected after it, forged
+records, revoked old key), endorsements, policies (time decay, endorsement bonus and cap, blocks),
+cross-site consent and key pinning (no fetch without consent, pin status, changed key), passport diffs, the
+A2A card, `networkFromPassport`, and the MCP server spawned as a real child process. No network and no LLM key needed.
 
 Check the network build and manifest match the published files:
 
@@ -162,6 +171,115 @@ replies as the example agents. That is on purpose.
 
 ---
 
+## Upgrades: the Trust lab (tab 5)
+
+All five upgrades run on the same static host, with the same public files and the same crypto as the rest
+of the site. Each has tests in `tests/`.
+
+### 1. Notary transparency log (`js/notary.js`, `notary/log.json`)
+
+`notary/log.json` is an append-only log. Every entry has `seq`, `prev_hash` (the hash of the entry before
+it), `type` (`revocation`, `directory_update`, `rotation`, `endorsement`), `recorded_at`, `payload`, its own
+`hash` (SHA-256 of the canonical entry) and a notary signature over the entry. `notary/checkpoint.json` is a
+signed copy of the length and head hash.
+
+- **Verifier:** `verifyNotaryLog(log)` checks the schema, the notary key fingerprint, the sequence numbers,
+every `prev_hash` link, every recomputed hash, every signature and the timestamps. `verifyCheckpoint()`
+checks the checkpoint signature and that it matches the log head.
+- **UI:** the log status, the signed checkpoint status and the six entries are shown in tab 5. The button
+**Prove: quiz-sprite was revoked** shows *"Provable: this passport was revoked at … and nobody can hide it"*
+with the entry number, hash, previous hash and chain head. Any REVOKED verdict in the demo and verifier now
+carries the same proof line (for example, entry #1 for `quiz-sprite` and entry #2 for the rogue Aria key).
+- **Hosting it separately:** the log is two static files. Serve them from another origin (the site fetches
+`notary/*.json` relatively, so point `NOTARY_BASE` in `js/upgrades.js` or mirror the path) and, to close the
+rollback gap, copy each checkpoint somewhere the notary host cannot edit: a second host, a public repository
+commit, or a witness. A chain alone cannot stop a host from serving an older copy of its own log; the
+checkpoint plus an outside copy is what makes hiding a revocation detectable. This is stated in the UI too.
+
+### 2. Cross-site passport fetching (`js/crossfetch.js`)
+
+Tab 5 has a separate box for a reply + passport URL on another site. **Show consent card** shows exactly
+what will happen before any request: one GET to that origin and path, the origin will see the browser's IP
+and an `Origin` header, nothing else is sent (no cookies, no keyring, no pins), the response is untrusted
+until its own wax seal checks out, and the key will be pinned. Only `https` is accepted (plus `http` on
+localhost / 127.0.0.1 for development). **Do not fetch** sends nothing.
+
+**Key pinning on first use (TOFU):** pins live in `localStorage` under `agent-passport:pin:<origin>|<id>`.
+The first valid fetch pins the key id; later fetches show *Same key as before* or a visible amber warning
+(**Warning: the key changed**) naming the old and new key id. The visitor can accept the new key (updates
+the pin) or keep the old pin. A passport whose seal fails is never pinned and never counts as valid.
+
+### 3. Key rotation and endorsement chains (`js/chain.js`)
+
+- **Rotation record** (`passports/rotations.json`, schema `urn:agent-passport-rotation:1`): names the
+passport, old and new key ids and public keys, time and reason, and carries two signatures — one from the
+old key and one from the new key. `verifyWithHistory()` runs the normal verifier; if the reply names a
+retired key (CAUGHT / wrong key), it looks for a rotation record that links that old key to the current
+registered key, checks both signatures, then checks the reply's seal under the old key. A reply dated
+before the rotation (plus a 5-minute grace) is **VALID via retired key**; a reply dated after it is rejected;
+a revoked old key is REVOKED. Shipped example: `kepler-notes` rotated from key `unvjX8VM…` to `qwWXmEjD…` on
+2026-12-20; `passports/upgrades-demo.json` has a reply sealed before the rotation (`kepler-old-key`) and one
+sealed after (`kepler-valid`). The old passport stays published as `passports/kepler-notes.v1.json`.
+- **Rotate in the browser:** in tab 5, **Rotate key & sign record** makes a new non-extractable key pair,
+signs the rotation record with the old and new keys, re-seals the local passport, swaps the key in the
+keyring, stores the record in `agent-passport:rotations`, and shows the record JSON to add to
+`passports/rotations.json`. Old replies sealed in this browser still verify in the "Verify with history" box.
+- **Endorsements** (`passports/endorsements.json`, schema `urn:agent-passport-endorsement:1`): `from` and `to`
+passport + key ids, a statement, issued/expiry dates and the endorser's signature. `verifyEndorsement()` checks
+the endorser's passport seal, its registered key, the signature and the expiry. Shipped example: Kepler Notes
+and Atlas Brief vouch for each other. In tab 5 each shows as *Vouched for by …* with the endorser's key.
+- **Limit:** a reply's `sent_at` is written by the sender, so an attacker who still holds a stolen old key
+could backdate a reply to before the rotation. Logging the rotation in the notary and revoking the old key
+close that gap; the rotation record alone narrows it.
+
+### 4. Trust policies with time decay (`js/policy.js`)
+
+`rankUnderPolicy()` runs a policy on top of the base score. Policies: **Balanced** (default), **Strict safety**
+(read-only capabilities, issued within 180 days), **Trusted contacts only** (listed contact rule), **Read-only
+agents**, **Fresh passports** (90 days). Time decay: −2 per 60 days since `issued_at`, at most −10. Endorsement
+bonus: +3 per verified endorsement, at most +6. A passport the policy blocks is capped at 25 and sorted last,
+with every blocked reason and adjustment listed. Try it in tab 5 under **Your trust policy**.
+
+### 5. Diffs, printable card, publish flow, peer network (`js/diff.js`, `js/interop.js`, `vendor/qrcode.js`)
+
+- **Diff:** `diffPassports(a, b)` compares name, owner, purpose, key id and algorithm, dates, capabilities
+(added / removed / changed), limits, contact rule and seal. Try Kepler Notes before vs after rotation.
+- **Printable card + QR:** pick any passport → a card with name, owner, capabilities, limits, contact rule,
+key fingerprint, validity dates and a QR code (MIT `qrcode-generator` 1.4.4, `vendor/qrcode.js`) that opens
+the passport file URL. **Print card** uses print CSS so only the card prints. The QR holds only a public URL.
+- **Publish flow:** pick a passport → the exact file name (`passports/<id>.json`), a download and copy button,
+the exact directory entry JSON for `passports/index.json`, and the exact link to send.
+- **Peer network from another passport URL:** `networkFromPassport(passport, {url})` returns a loadable
+one-agent network document: `metadata` (including `source_passport`, `source_passport_url`, `passport_key_id`),
+one tool with the agent's description, parameter schema, instructions and capability list, and a public
+`passport` summary (limits, contact rule, expiry, key id). It contains no private key, no public key JWK and
+no signature (tested).
+
+### 6. Agent interop: A2A card and MCP server
+
+- **A2A agent card:** `.well-known/agent-card.json` (name, description, url, version, capabilities, input/output
+modes, provider and four skills: `lookup-passport`, `verify-signed-message`, `rank-trust`, `prove-revocation`).
+- **MCP server:** `tools/mcp-server.mjs` speaks MCP JSON-RPC 2.0 over stdio, read-only, no key, no network. Tools:
+`lookup_passport`, `verify_signed_message` (follows rotation records), `rank_trust` (optional policy),
+`prove_revocation`. Example host config:
+
+```json
+{ "mcpServers": { "agent-passport": { "command": "node", "args": ["/absolute/path/to/agent-passport/tools/mcp-server.mjs"] } } }
+```
+
+Try it from a terminal: `printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | node tools/mcp-server.mjs`.
+Set `AGENT_PASSPORT_ROOT` to read another checkout. `tests/interop.test.mjs` spawns the real server.
+
+### Regenerating the Trust lab files
+
+`node scripts/build-upgrades.mjs` makes fresh keys for the notary, Kepler Notes (old + new) and Atlas Brief,
+writes `notary/*`, `passports/rotations.json`, `passports/endorsements.json`, `passports/kepler-notes*.json`,
+`passports/atlas-brief.json`, `passports/upgrades-demo.json` and `.well-known/agent-card.json`, and leaves
+the original fixtures untouched. Optional `SITE_URL=https://your.site` embeds absolute URLs. The CI workflow
+runs it only when `notary/log.json` is missing. Private keys are used in memory and discarded.
+
+---
+
 ## Conformance to the Worldwide Agentic Web MVP spec
 
 Checked with the challenge's own validator: `node conformance/check_site.mjs <url> --local-site --scripted-only`
@@ -197,8 +315,16 @@ no Otari key; add `CONFORMANCE_OTARI_API_KEY=<key>` to run it with a real provid
 - A revocation done in the browser is local to that browser. To revoke for everyone, publish an updated
   signed `passports/revocations.json` (the directory key that signs it is created by the fixture builder;
   keep that key offline if you operate a real directory).
-- The verifier fetches only same-origin passports; for an agent hosted elsewhere, paste its passport JSON.
-  That is a deliberate safety limit, not a protocol limit.
+- The main verifier fetches only same-origin passports; for an agent hosted elsewhere, paste its passport JSON,
+  or use the Trust lab's cross-site box, which asks for consent first (one explicit fetch, key pinned on
+  first use, warning on key change). That consent rule is a deliberate safety limit, not a protocol limit.
+- The notary log is a static file: it proves what it says, and the signed checkpoint exposes a rolled-back
+  log, but only if someone compares checkpoints or keeps a copy outside the notary host. The notary key is
+  made by `scripts/build-upgrades.mjs` and discarded; a real operator keeps it offline or in a KMS.
+- A rotation record accepts replies dated before the rotation; `sent_at` is set by the sender, so a stolen
+  old key could backdate a new reply. Revoking the old key (and logging the rotation) closes that gap.
+- The publish flow prepares the exact files; it does not commit or upload for you (no deploy, by design).
+- The MCP server reads this repository's files only. It does not fetch passports from other hosts.
 - The trust score is a transparent heuristic for comparing passports, not an endorsement.
 - Private keys are protected by the browser's same-origin boundary. Any script running on the same origin
   could call the stored key to sign; keep third-party scripts off this page and use a strict CSP in production.
@@ -216,6 +342,17 @@ js/crypto.js               canonical JSON, Ed25519 / ECDSA P-256, thumbprints, b
 js/passport.js             build/seal/verify passports & replies, directory, revocation, trust score
 js/store.js                private keys in IndexedDB (non-extractable) with localStorage fallback
 js/app.js                  workbench UI + agent-facing methods (App.page)
+js/notary.js               hash-chained signed notary log: build, append, verify, checkpoint, proofs
+js/chain.js                rotation records (both-key signed), endorsements, verifyWithHistory
+js/policy.js               per-visitor trust policies, time decay, endorsement bonus
+js/diff.js                 passport diff between two versions
+js/crossfetch.js           consent card text, cross-site fetch, key pinning (TOFU), pin store
+js/interop.js              networkFromPassport (peer network doc), MCP tool names
+js/upgrades.js             Trust lab tab UI (tab 5)
+css/upgrades.css           Trust lab styles + print styles for the passport card
+vendor/qrcode.js           qrcode-generator 1.4.4 (MIT) for the printable card QR
+notary/log.json, notary/checkpoint.json   signed notary log + signed head checkpoint
+.well-known/agent-card.json A2A agent card
 chat-follow.js             keeps the newest chat message in view
 agent_passport.hocon       source of the published network (built to agent_passport.network.json)
 agent-manifest.json        site manifest (spec §3.3)
@@ -224,10 +361,13 @@ links.json                 peer link map
 passports/                 example passports, rogue clone, signed directory, revocations, demo
 runtime/                   reference nsDeploy browser runtime (Apache-2.0, unmodified)
 tools/                     build_network.mjs, serve_site.mjs, check_partner.mjs (from the challenge skill)
+tools/mcp-server.mjs      small read-only MCP server (stdio JSON-RPC): lookup, verify, rank, prove revocation
 templates/                 network.hocon + bridge template used by tools/build_network.mjs
 scripts/build-fixtures.mjs regenerates passports/, directory, revocations and demo with fresh keys
+scripts/build-upgrades.mjs makes the notary log, rotation, endorsements, Atlas Brief, A2A card (fresh keys)
 scripts/e2e-smoke.mjs      optional Playwright smoke test (also takes screenshots/)
-tests/                     node:test unit tests (crypto, verification, tamper, revocation, ranking)
+tests/                     node:test unit tests (crypto, verification, tamper, revocation, ranking,
+                           notary, rotation/endorsements, interop + MCP server)
 screenshots/               screenshots taken from the running site
 ARCHITECTURE.md, SUBMISSION.md, REPORT.md
 ```

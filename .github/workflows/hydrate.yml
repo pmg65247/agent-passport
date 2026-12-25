@@ -3,11 +3,13 @@ name: Hydrate, test and screenshot
 # Runs on every push to main (and by hand).
 # 1. copies the reference nsDeploy runtime and the build/serve tools from the public
 #    challenge repository (cognizant-ai-labs/agentic-web, skills/agentify-website),
-# 2. rebuilds the published network and discovery files from agent_passport.hocon,
-# 3. makes the example passports on the first run (fresh Ed25519 keys, never reused),
-# 4. runs the unit tests and the network build check,
-# 5. runs the real-browser smoke test, which also writes screenshots/,
-# 6. commits whatever was generated back, marked [skip ci] so it does not loop.
+# 2. fetches the pinned QR code library (MIT) if vendor/qrcode.js is missing,
+# 3. rebuilds the published network and discovery files from agent_passport.hocon,
+# 4. makes the example passports on the first run (fresh Ed25519 keys, never reused),
+# 5. makes the Trust lab files on the first run (notary log, rotation, endorsements),
+# 6. runs the unit tests and the network build check,
+# 7. runs the real-browser smoke test, which also writes screenshots/,
+# 8. commits whatever was generated back, marked [skip ci] so it does not loop.
 
 on:
   push:
@@ -36,12 +38,24 @@ jobs:
           tar -xzf /tmp/upstream/aw.tar.gz -C /tmp/upstream
           ROOT="$(ls -d /tmp/upstream/agentic-web-*)"
           SKILL="$ROOT/skills/agentify-website"
-          rm -rf runtime tools templates
+          # Keep tools/mcp-server.mjs (ours); replace only the copied tools and the runtime.
+          rm -rf runtime templates
           mkdir -p runtime tools templates/bridge
           cp -R "$SKILL/runtime/." runtime/
           cp "$SKILL/scripts/build_network.mjs" "$SKILL/scripts/serve_site.mjs" "$SKILL/scripts/check_partner.mjs" tools/
           cp "$SKILL/templates/network.hocon" templates/network.hocon
           cp "$SKILL/templates/bridge/action-bridge.html" templates/bridge/action-bridge.html
+
+      - name: Fetch the pinned QR code library (MIT) if missing
+        run: |
+          set -euo pipefail
+          mkdir -p vendor
+          if [ ! -f vendor/qrcode.js ]; then
+            curl -fsSL https://unpkg.com/qrcode-generator@1.4.4/qrcode.js -o vendor/qrcode.js
+          fi
+          SIZE="$(wc -c < vendor/qrcode.js)"
+          echo "vendor/qrcode.js: $SIZE bytes"
+          test "$SIZE" -eq 56694
 
       - name: Build the published network
         run: node tools/build_network.mjs agent_passport.hocon --manifest agent-manifest.json
@@ -51,6 +65,13 @@ jobs:
           set -euo pipefail
           if [ ! -f passports/index.json ]; then
             node scripts/build-fixtures.mjs
+          fi
+
+      - name: Make the Trust lab files on the first run (notary log, rotation, endorsements)
+        run: |
+          set -euo pipefail
+          if [ ! -f notary/log.json ]; then
+            node scripts/build-upgrades.mjs
           fi
 
       - name: Unit tests

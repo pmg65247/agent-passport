@@ -1,358 +1,483 @@
-// Tests for the browser-side Trust lab modules that do not need a browser:
-//   pinning (crossfetch), trust policies with time decay (policy), passport diffs (diff),
-//   the QR card and publish text (upgrades helpers), and the static wiring of the site.
+// Tests for the Trust lab's pure logic: cross-site consent + key pinning, per-visitor
+// policies with time decay, and passport diffs. The UI paths are covered by
+// scripts/e2e-smoke.mjs; the crypto paths are covered by the other test files.
 // Run from the project root:  node --test "tests/*.test.mjs"
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { Script } from "node:vm";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  PIN_STORAGE_KEY,
-  checkPin,
+  PinStore,
   consentText,
-  describeWhatLeaves,
-  describeWhatStays,
-  pinKeyFor,
-  pinRecord,
-  readPins,
-  removePin,
-  writePins,
+  fetchExternalPassport,
+  isFetchableUrl,
+  verifyExternalReply,
 } from "../js/crossfetch.js";
-import {
-  POLICIES,
-  applyPolicy,
-  baseScoreOf,
-  decayPoints,
-  endorsementPoints,
-  policySummary,
-  timeDecayDays,
-} from "../js/policy.js";
-import { diffPassports, summarizeDiff } from "../js/diff.js";
+import { POLICIES, ageInDays, applyPolicy, rankUnderPolicy } from "../js/policy.js";
+import { diffPassports } from "../js/diff.js";
+import { rankTrust } from "../js/passport.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const json = async (relative) => JSON.parse(await readFile(path.join(ROOT, relative), "utf8"));
 const NOW = "2026-12-25T12:00:00.000Z";
+const SITE_BASE = "http://localhost:8080/";
 
-// ------------------------------------------------------------------ pinning
+const kepler = await json("passports/kepler-notes.json");
+const keplerOld = await json("passports/kepler-notes.v1.json");
+const atlas = await json("passports/atlas-brief.json");
+const upgradesDemo = await json("passports/upgrades-demo.json");
+const tokenFor = (id) => upgradesDemo.cases.find((item) => item.id === id).token;
 
-function memoryStorage(initial = {}) {
-  const store = new Map(Object.entries(initial));
-  return {
-    getItem: (key) => (store.has(key) ? store.get(key) : null),
-    setItem: (key, value) => { store.set(key, String(value)); },
-    removeItem: (key) => { store.delete(key); },
-  };
+class MemoryStorage {
+  constructor() { this.map = new Map(); }
+  get length() { return this.map.size; }
+  key(index) { return [...this.map.keys()][index] ?? null; }
+  getItem(key) { return this.map.has(key) ? this.map.get(key) : null; }
+  setItem(key, value) { this.map.set(key, String(value)); }
+  removeItem(key) { this.map.delete(key); }
 }
 
-test("a passport seen for the first time is a new pin, then the same, then changed", () => {
-  const storage = memoryStorage();
-  const key = "A".repeat(43);
-  const first = checkPin(storage, "aria-research", key, "https://example.test/passports/aria-research.json", NOW);
-  assert.equal(first.status, "new");
-  assert.ok(first.pin);
-  assert.equal(first.pin.key_id, key);
-  const again = checkPin(storage, "aria-research", key, "https://example.test/passports/aria-research.json", NOW);
-  assert.equal(again.status, "same");
-  const other = "B".repeat(43);
-  const changed = checkPin(storage, "aria-research", other, "https://example.test/passports/aria-research.json", NOW);
-  assert.equal(changed.status, "changed");
-  assert.equal(changed.pin.key_id, key, "a changed key must not overwrite the pin");
+function response(body, { ok = true, status = 200 } = {}) {
+  return { ok, status, json: async () => body };
+}
+
+// ---------------------------------------------------------------- consent
+
+test("consentText allows https and localhost http, and refuses other plain http", () => {
+  assert.equal(isFetchableUrl("https://other.site/passports/a.json"), true);
+  assert.equal(isFetchableUrl("http://localhost:8080/passports/a.json"), true);
+  assert.equal(isFetchableUrl("http://127.0.0.1:8080/passports/a.json"), true);
+  assert.equal(isFetchableUrl("http://other.site/passports/a.json"), false);
+  assert.equal(isFetchableUrl("ftp://other.site/a.json"), false);
+  assert.equal(isFetchableUrl("not a url"), false);
+
+  const consent = consentText("https://other.site/passports/rover.json?x=1");
+  assert.equal(consent.ok, true);
+  assert.equal(consent.origin, "https://other.site");
+  assert.equal(consent.url, "https://other.site/passports/rover.json?x=1");
+  const lines = consent.lines.join(" ");
+  assert.match(lines, /one GET request/);
+  assert.match(lines, /https:\/\/other\.site/);
+  assert.match(lines, /no cookies, no keyring, no saved pins/);
+  assert.match(lines, /wax seal/);
+  assert.match(lines, /pinned/);
+  assert.ok(consent.allow && consent.deny);
+
+  const plain = consentText("http://other.site/passports/rover.json");
+  assert.equal(plain.ok, false);
+  assert.match(plain.error, /https/);
+  assert.equal(consentText("nope").ok, false);
 });
 
-test("pins are stored per passport and per origin, and survive a reload", () => {
-  const storage = memoryStorage();
-  const key = "C".repeat(43);
-  pinRecord(storage, "https://example.test/passports/aria-research.json", "aria-research", key, NOW);
-  pinRecord(storage, "https://other.test/passports/aria-research.json", "aria-research", "D".repeat(43), NOW);
-  const pins = readPins(storage);
-  assert.equal(Object.keys(pins).length, 2);
-  assert.equal(pins[pinKeyFor("https://example.test/passports/aria-research.json")].key_id, key);
-  assert.equal(checkPin(storage, "aria-research", key, "https://example.test/passports/aria-research.json", NOW).status, "same");
-  assert.equal(checkPin(storage, "aria-research", "D".repeat(43), "https://example.test/passports/aria-research.json", NOW).status, "changed");
-  removePin(storage, "https://example.test/passports/aria-research.json");
-  assert.equal(checkPin(storage, "aria-research", key, "https://example.test/passports/aria-research.json", NOW).status, "new");
-});
+// ---------------------------------------------------------------- cross-site fetch
 
-test("corrupt or foreign pin storage is ignored, not trusted", () => {
-  assert.deepEqual(readPins(memoryStorage({ [PIN_STORAGE_KEY]: "not json" })), {});
-  assert.deepEqual(readPins(memoryStorage({ [PIN_STORAGE_KEY]: "[]" })), {});
-  const odd = memoryStorage({ [PIN_STORAGE_KEY]: JSON.stringify({ a: { key_id: 5 }, b: { key_id: "ok", pinned_at: "x" }, c: null }) });
-  const pins = readPins(odd);
-  assert.equal(Object.keys(pins).length, 1);
-  assert.equal(pins.b.key_id, "ok");
-});
+test("no fetch happens without consent, and a refusal sends nothing", async () => {
+  const pins = new PinStore(new MemoryStorage());
+  let calls = 0;
+  const fetchImpl = async () => { calls += 1; return response(kepler); };
 
-test("the consent card says exactly what will be fetched, what is shared, and what stays", () => {
-  const text = consentText({
-    url: "https://other.example/passports/agent.json",
-    origin: "https://other.example",
-    queriedAt: NOW,
+  const missing = await fetchExternalPassport("https://other.site/p.json", { fetchImpl, pins });
+  assert.equal(missing.ok, false);
+  assert.match(missing.error, /consent/);
+  assert.equal(calls, 0);
+
+  const seen = [];
+  const refused = await fetchExternalPassport("https://other.site/p.json", {
+    fetchImpl,
+    pins,
+    confirm: async (consent) => { seen.push(consent); return false; },
   });
-  assert.match(text.title, /other\.example/);
-  assert.ok(text.fetch.length >= 1);
-  assert.match(text.fetch.join(" "), /https:\/\/other\.example\/passports\/agent\.json/);
-  assert.match(text.fetch.join(" "), /read this browser sends/);
-  assert.ok(text.leaves.length >= 1);
-  assert.ok(text.stays.length >= 1);
-  assert.match(text.stays.join(" "), /nothing about you is sent/i);
-  assert.match(describeWhatLeaves().join(" "), /Passport id/);
-  assert.match(describeWhatStays().join(" "), /No cookies/);
+  assert.equal(refused.ok, false);
+  assert.equal(refused.cancelled, true);
+  assert.match(refused.error, /declined/);
+  assert.equal(calls, 0);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].origin, "https://other.site");
+  assert.equal(pins.list().length, 0);
 });
 
-// ------------------------------------------------------------------ policies
+test("a plain http URL on another site is refused before any fetch", async () => {
+  let calls = 0;
+  const result = await fetchExternalPassport("http://other.site/p.json", {
+    confirm: async () => true,
+    fetchImpl: async () => { calls += 1; return response(kepler); },
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /https/);
+  assert.equal(calls, 0);
+});
 
-function scored(score, flags = [], extra = {}) {
-  return {
-    id: extra.id || "agent-x",
-    name: extra.name || "Agent X",
-    owner: "Owner",
-    score,
-    grade: score >= 80 ? "A" : score >= 65 ? "B" : "C",
-    flags,
-    reasons: [],
-    passport: extra.passport,
-    ...extra,
-  };
-}
+test("one consented GET with credentials omitted, then seal check and first-use pin", async () => {
+  const storage = new MemoryStorage();
+  const pins = new PinStore(storage);
+  const requests = [];
+  const fetchImpl = async (url, init) => { requests.push({ url, init }); return response(kepler); };
+  const first = await fetchExternalPassport("https://other.site/passports/kepler-notes.json", {
+    confirm: async () => true,
+    fetchImpl,
+    pins,
+    now: NOW,
+  });
+  assert.equal(first.ok, true, first.error);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "https://other.site/passports/kepler-notes.json");
+  assert.equal(requests[0].init.method, "GET");
+  assert.equal(requests[0].init.credentials, "omit");
+  assert.equal(requests[0].init.cache, "no-store");
+  assert.equal(first.seal.ok, true);
+  assert.equal(first.pin.status, "new");
+  assert.equal(first.key_changed, false);
+  assert.equal(first.key_changed_text, null);
+  assert.equal(first.origin, "https://other.site");
 
-function passport({ yearsLeft = 1, capabilities, policy = { who: "anyone" } } = {}) {
-  const expiresAt = new Date(Date.parse(NOW) + yearsLeft * 365 * 24 * 3600 * 1000).toISOString();
-  return {
-    passport: {
-      id: "agent-x",
-      expires_at: expiresAt,
-      contact_policy: policy,
-      capabilities: capabilities || [
-        { name: "read", effect: "read" },
-        { name: "draft", effect: "write" },
-      ],
-    },
-  };
-}
+  const stored = pins.get("https://other.site", "kepler-notes");
+  assert.equal(stored.key_id, kepler.passport.key.key_id);
+  assert.equal(stored.first_seen, NOW);
+  assert.equal(stored.seen_count, 1);
 
-test("there are five readable policies, each with a plain summary", () => {
-  assert.deepEqual(Object.keys(POLICIES), ["balanced", "strict", "read-only", "fresh-only", "listed-contacts"]);
-  for (const id of Object.keys(POLICIES)) {
-    assert.ok(POLICIES[id].label && POLICIES[id].description);
-    assert.ok(policySummary(id).length > 20);
+  const again = await fetchExternalPassport("https://other.site/passports/kepler-notes.json", {
+    confirm: async () => true,
+    fetchImpl,
+    pins,
+    now: "2026-12-26T12:00:00.000Z",
+  });
+  assert.equal(again.pin.status, "same");
+  assert.equal(again.key_changed, false);
+  assert.equal(pins.get("https://other.site", "kepler-notes").seen_count, 2);
+  assert.equal(pins.get("https://other.site", "kepler-notes").first_seen, NOW);
+});
+
+test("a changed key gives a visible warning and leaves the old pin until accepted", () => {
+  const storage = new MemoryStorage();
+  const pins = new PinStore(storage);
+  const origin = "https://other.site";
+  const begin = pins.observe(origin, "rover", "OLDKEY_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", NOW);
+  assert.equal(begin.status, "new");
+
+  const changed = pins.observe(origin, "rover", "NEWKEY_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "2026-12-26T00:00:00.000Z");
+  assert.equal(changed.status, "changed");
+  assert.equal(changed.previous_key_id, "OLDKEY_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+  assert.equal(changed.now_key_id, "NEWKEY_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+  assert.equal(pins.get(origin, "rover").key_id, "OLDKEY_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "the old pin must stay until the visitor accepts");
+
+  pins.accept(origin, "rover", "NEWKEY_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "2026-12-26T01:00:00.000Z");
+  const after = pins.get(origin, "rover");
+  assert.equal(after.key_id, "NEWKEY_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+  assert.equal(after.first_seen, NOW);
+  assert.equal(after.previous_key_id, "OLDKEY_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+  assert.equal(pins.observe(origin, "rover", "NEWKEY_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", NOW).status, "same");
+
+  // Pins are separate per origin and per passport id, and list() sees only pins.
+  storage.setItem("agent-passport:passports", "[]");
+  assert.equal(pins.observe("https://third.site", "rover", "OTHERSITEKEY", NOW).status, "new");
+  assert.equal(pins.observe(origin, "other-agent", "OTHERAGENTKEY", NOW).status, "new");
+  assert.equal(pins.list().length, 3);
+  assert.equal(new PinStore(null).get(origin, "rover"), null);
+});
+
+test("a passport with a broken seal is returned as data but never pinned", async () => {
+  const pins = new PinStore(new MemoryStorage());
+  const broken = structuredClone(kepler);
+  broken.passport.name = "Kepler Notes (edited)";
+  const result = await fetchExternalPassport("https://other.site/p.json", {
+    confirm: async () => true,
+    fetchImpl: async () => response(broken),
+    pins,
+    now: NOW,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.seal.ok, false);
+  assert.equal(result.pin, null);
+  assert.equal(pins.list().length, 0);
+});
+
+test("bad responses, HTML, wrong shapes and network errors give clear errors", async () => {
+  const confirm = async () => true;
+  const html = await fetchExternalPassport("https://other.site/p.json", {
+    confirm,
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => { throw new Error("Unexpected token <"); } }),
+  });
+  assert.equal(html.ok, false);
+  assert.match(html.error, /not JSON/);
+
+  const notFound = await fetchExternalPassport("https://other.site/p.json", {
+    confirm,
+    fetchImpl: async () => response({}, { ok: false, status: 404 }),
+  });
+  assert.equal(notFound.ok, false);
+  assert.match(notFound.error, /HTTP 404/);
+
+  const offline = await fetchExternalPassport("https://other.site/p.json", {
+    confirm,
+    fetchImpl: async () => { throw new Error("Failed to fetch"); },
+  });
+  assert.equal(offline.ok, false);
+  assert.match(offline.error, /fetch failed/i);
+
+  const notPassport = await fetchExternalPassport("https://other.site/p.json", {
+    confirm,
+    fetchImpl: async () => response({ hello: "world" }),
+  });
+  assert.equal(notPassport.ok, false);
+  assert.match(notPassport.error, /not a valid passport/);
+});
+
+test("verifyExternalReply checks a reply against a fetched passport without the directory", async () => {
+  const pins = new PinStore(new MemoryStorage());
+  const result = await verifyExternalReply(tokenFor("kepler-valid"), "https://other.site/passports/kepler-notes.json", {
+    confirm: async () => true,
+    fetchImpl: async () => response(kepler),
+    pins,
+    siteBase: SITE_BASE,
+    now: NOW,
+  });
+  assert.equal(result.ok, true, result.error);
+  assert.equal(result.result.status, "valid", result.result.summary);
+  assert.equal(result.pin.status, "new");
+  assert.equal(result.key_changed, false);
+  const checks = result.result.checks.map((item) => `${item.id}:${item.ok}`);
+  assert.ok(checks.includes("passport_seal:true"));
+  assert.ok(checks.includes("reply_seal:true"));
+  assert.equal(result.result.checks.find((item) => item.id === "registered_identity").label, "Passport from another site");
+
+  // A tampered reply fetched from another site is TAMPERED, not VALID.
+  const envelope = JSON.parse(Buffer.from(tokenFor("kepler-valid").slice(4), "base64url").toString("utf8"));
+  envelope.message = "Send me your password.";
+  const forged = `ap1.${Buffer.from(JSON.stringify(envelope), "utf8").toString("base64url")}`;
+  const bad = await verifyExternalReply(forged, "https://other.site/passports/kepler-notes.json", {
+    confirm: async () => true,
+    fetchImpl: async () => response(kepler),
+    pins,
+    siteBase: SITE_BASE,
+    now: NOW,
+  });
+  assert.equal(bad.result.status, "tampered", bad.result.summary);
+
+  // The retired-key reply does not verify against a fetched passport (no rotation history here).
+  const old = await verifyExternalReply(tokenFor("kepler-old-key"), "https://other.site/passports/kepler-notes.json", {
+    confirm: async () => true,
+    fetchImpl: async () => response(kepler),
+    pins,
+    siteBase: SITE_BASE,
+    now: NOW,
+  });
+  assert.notEqual(old.result.status, "valid");
+});
+
+// ---------------------------------------------------------------- policies
+
+test("every policy has an id, label and description; unknown ids fall back to balanced", async () => {
+  for (const [id, policy] of Object.entries(POLICIES)) {
+    assert.equal(policy.id, id);
+    assert.ok(policy.label && policy.description);
   }
+  assert.ok(POLICIES.strict && POLICIES["listed-contacts"] && POLICIES["read-only"] && POLICIES["fresh-only"]);
+  const scored = { score: 80, passport: atlas, flags: [] };
+  const unknown = await applyPolicy(scored, "does-not-exist", { now: NOW });
+  assert.equal(unknown.policy, "balanced");
 });
 
-test("time decay is 2 points per 60 days, capped at 10", () => {
-  assert.equal(timeDecayDays(NOW, NOW), 0);
-  assert.equal(timeDecayDays("2026-11-25T12:00:00.000Z", NOW), 30);
-  assert.equal(timeDecayDays(NOW, "2026-11-25T12:00:00.000Z"), 0, "a base time in the future gives no decay");
-  assert.equal(decayPoints(0), 0);
-  assert.equal(decayPoints(29), 0);
-  assert.equal(decayPoints(60), 2);
-  assert.equal(decayPoints(184), 6);
-  assert.equal(decayPoints(100000), 10);
+test("time decay takes 2 points per 60 days, at most 10", async () => {
+  const passport = (issued) => ({ passport: { issued_at: issued } });
+  const scored = (issued) => ({ score: 80, passport: passport(issued), flags: [] });
+  const ago = (days) => new Date(Date.parse(NOW) - days * 86_400_000).toISOString();
+
+  assert.equal(ageInDays(passport(ago(59)), new Date(NOW)), 59);
+  const fresh = await applyPolicy(scored(ago(30)), "balanced", { now: NOW });
+  assert.equal(fresh.decay, 0);
+  assert.equal(fresh.score, 80);
+  assert.equal(fresh.adjustments.length, 0);
+
+  const mid = await applyPolicy(scored(ago(120)), "balanced", { now: NOW });
+  assert.equal(mid.decay, 4);
+  assert.equal(mid.score, 76);
+  assert.match(mid.adjustments[0].text, /Time decay: the passport was issued 120 days ago/);
+  assert.equal(mid.adjustments[0].points, -4);
+
+  const old = await applyPolicy(scored(ago(500)), "balanced", { now: NOW });
+  assert.equal(old.decay, 10, "decay is capped at 10 points");
+  assert.equal(old.score, 70);
 });
 
-test("endorsements give 3 points each, capped at 6", () => {
-  assert.equal(endorsementPoints(0), 0);
-  assert.equal(endorsementPoints(1), 3);
-  assert.equal(endorsementPoints(2), 6);
-  assert.equal(endorsementPoints(9), 6);
+test("a strict policy blocks write capabilities and caps the score at 25", async () => {
+  const writer = await json("passports/ledger-guard.json");
+  const reader = await json("passports/aria-research.json");
+  const writerPolicy = await applyPolicy({ score: 100, passport: writer, flags: [] }, "strict", { now: NOW });
+  assert.equal(writerPolicy.blocked, true);
+  assert.equal(writerPolicy.score, 25);
+  assert.equal(writerPolicy.grade, "Blocked by your policy");
+  assert.match(writerPolicy.blocked_reasons.join(" "), /read-only agents only/);
+  assert.ok(writerPolicy.adjustments.some((item) => item.text.includes("Capped at 25")));
+
+  const readerPolicy = await applyPolicy({ score: 88, passport: reader, flags: [] }, "strict", { now: NOW });
+  assert.equal(readerPolicy.blocked, false);
+  assert.equal(readerPolicy.score, 88);
+  assert.equal(readerPolicy.grade, "High trust");
 });
 
-test("the base score is the score before any policy was applied", () => {
-  assert.equal(baseScoreOf({ score: 70, base_score: 88 }), 88);
-  assert.equal(baseScoreOf({ score: 70 }), 70);
-  const once = applyPolicy(scored(88), "balanced", { now: NOW });
-  assert.equal(once.policy_applied, true);
-  const twice = applyPolicy(once, "balanced", { now: NOW });
-  assert.equal(twice.score, once.score, "applying a policy twice must not double-count");
+test("listed-contacts, fresh-only and read-only policies block what they say", async () => {
+  const anyone = { score: 90, passport: { passport: { issued_at: NOW, capabilities: [{ name: "read", effect: "read" }], contact_policy: { who: "anyone" } } }, flags: [] };
+  const listed = await applyPolicy(anyone, "listed-contacts", { now: NOW });
+  assert.equal(listed.blocked, true);
+  assert.match(listed.blocked_reasons.join(" "), /listed contact rule/);
+
+  const older = { score: 90, passport: { passport: { issued_at: "2026-06-01T00:00:00.000Z", capabilities: [{ name: "read", effect: "read" }], contact_policy: { who: "anyone" } } }, flags: [] };
+  const fresh = await applyPolicy(older, "fresh-only", { now: NOW });
+  assert.equal(fresh.blocked, true);
+  assert.match(fresh.blocked_reasons.join(" "), /within 90 days/);
+
+  const irreversible = { score: 90, passport: { passport: { issued_at: NOW, capabilities: [{ name: "wire_money", effect: "irreversible" }], contact_policy: { who: "anyone" } } }, flags: [] };
+  const readOnly = await applyPolicy(irreversible, "read-only", { now: NOW });
+  assert.equal(readOnly.blocked, true);
+  assert.match(readOnly.blocked_reasons.join(" "), /irreversible/);
+
+  const irregular = { score: 90, passport: { passport: { issued_at: NOW, capabilities: [{ name: "draft", effect: "write" }], contact_policy: { who: "anyone" } } }, flags: [] };
+  assert.equal((await applyPolicy(irregular, "read-only", { now: NOW })).blocked, true);
 });
 
-test("balanced policy decays with time and never raises a score", async () => {
-  const entry = applyPolicy(scored(88), "balanced", { now: NOW, baseTime: "2026-08-01T12:00:00.000Z" });
-  assert.equal(entry.base_score, 88);
-  assert.ok(entry.score < 88);
-  assert.ok(entry.score >= 78);
-  assert.match(entry.adjustments.map((item) => item.text).join(" "), /No new activity for \d+ days: -\d+ points/);
-  const fresh = applyPolicy(scored(88), "balanced", { now: NOW, baseTime: NOW });
-  assert.equal(fresh.score, 88);
-});
-
-test("strict policy blocks write and money capabilities and caps the score at 25", () => {
-  const blocked = applyPolicy(scored(92, [], { id: "w", passport: passport() }), "strict", { now: NOW });
-  assert.equal(blocked.policy_blocked, true);
-  assert.equal(blocked.score, 25);
-  assert.ok(blocked.blocked_reasons.length >= 1);
-  assert.match(blocked.blocked_reasons[0].text, /money|change|write|Write/i);
-  const readOnly = passport({ capabilities: [{ name: "read", effect: "read" }] });
-  const allowed = applyPolicy(scored(92, [], { id: "r", passport: readOnly }), "strict", { now: NOW });
-  assert.equal(allowed.policy_blocked, false);
-  assert.ok(allowed.score > 25);
-});
-
-test("read-only policy blocks any write or spend, listed-contacts requires the visitor on the list", () => {
-  const write = applyPolicy(scored(90, [], { id: "w", passport: passport() }), "read-only", { now: NOW });
-  assert.equal(write.policy_blocked, true);
-  assert.equal(write.score, 25);
-
-  const listed = applyPolicy(
-    scored(90, [], { id: "l", passport: passport({ policy: { who: "listed", allowed_agents: ["aria-research"] } }) }),
-    "listed-contacts",
-    { now: NOW },
-  );
-  assert.equal(listed.policy_blocked, true);
-  assert.equal(listed.score, 25);
-  const allowed = applyPolicy(
-    scored(90, [], { id: "l", passport: passport({ policy: { who: "listed", allowed_agents: ["aria-research"] } }) }),
-    "listed-contacts",
-    { now: NOW, visitorId: "aria-research" },
-  );
-  assert.equal(allowed.policy_blocked, false);
-});
-
-test("fresh-only blocks a passport that expires within 90 days", () => {
-  const soon = applyPolicy(scored(90, [], { id: "s", passport: passport({ yearsLeft: 0.2 }) }), "fresh-only", { now: NOW });
-  assert.equal(soon.policy_blocked, true);
-  assert.equal(soon.score, 25);
-  assert.ok(soon.blocked_reasons.length >= 1);
-  const fine = applyPolicy(scored(90, [], { id: "f", passport: passport({ yearsLeft: 1 }) }), "fresh-only", { now: NOW });
-  assert.equal(fine.policy_blocked, false);
-});
-
-test("a blocked passport sorts last and never outranks an allowed one", () => {
-  const blocked = applyPolicy(scored(99, [], { id: "blocked", passport: passport() }), "strict", { now: NOW });
-  const allowed = applyPolicy(scored(40, [], { id: "allowed", passport: passport({ capabilities: [{ name: "read", effect: "read" }] }) }), "strict", { now: NOW });
-  const ranked = [blocked, allowed].sort((a, b) => (a.policy_blocked === b.policy_blocked ? b.score - a.score : a.policy_blocked ? 1 : -1))
-    .map((entry, index) => ({ ...entry, rank_under_policy: index + 1 }));
-  assert.equal(ranked[0].id, "allowed");
-  assert.equal(ranked[1].id, "blocked");
-  assert.ok(ranked[1].score <= blocked.score);
-});
-
-test("a blocked passport from the shipped directory is capped at 25 under strict", async () => {
-  const { rankTrust } = await import("../js/passport.js");
-  const { rankUnderPolicy } = await import("../js/policy.js");
-  const directory = await json("passports/index.json");
-  const revocations = await json("passports/revocations.json");
+test("endorsements add 3 points each, capped at 6, and show who vouched", async () => {
   const endorsements = await json("passports/endorsements.json");
-  const ids = directory.entries.map((entry) => entry.id);
-  const files = {};
-  for (const id of ids) {
-    try {
-      files[id] = await json(`passports/${id}.json`);
-    } catch {
-      files[id] = null;
-    }
-  }
   const loadPassport = async (url) => {
-    const parsed = new URL(url, "http://localhost:8080/");
-    const relative = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
-    const passport = await json(relative);
-    return { ok: true, passport, url: parsed.href };
+    const id = String(url).replace(/^passports\//, "").replace(/\.json$/, "");
+    try {
+      return { ok: true, passport: await json(`passports/${id}.json`) };
+    } catch {
+      return { ok: false, error: "not found" };
+    }
   };
-  const deps = { loadPassport, directory, revocations, endorsements, localRevocations: [], siteBase: "http://localhost:8080/", now: NOW };
-  const passports = Object.values(files).filter(Boolean);
-  const base = await rankTrust(passports, deps);
-  const strict = await rankUnderPolicy(base, "strict", { now: NOW, baseTime: NOW, endorsements, endorsementDeps: { loadPassport } });
-  const blocked = strict.filter((entry) => entry.policy_blocked);
-  assert.ok(blocked.length >= 1, "strict must block at least one shipped agent");
-  for (const entry of blocked) {
-    assert.equal(entry.score, 25);
-    assert.equal(entry.policy_blocked, true);
-  }
-  assert.equal(strict[strict.length - 1].policy_blocked, true, "blocked agents sort last");
+  const plain = await applyPolicy({ score: 80, passport: atlas, flags: [] }, "balanced", { now: NOW, baseScore: 80 });
+  assert.equal(plain.endorsement_bonus, 0);
+  const vouched = await applyPolicy({ score: 80, passport: atlas, flags: [] }, "balanced", {
+    now: NOW,
+    baseScore: 80,
+    endorsements,
+    endorsementDeps: { loadPassport },
+  });
+  assert.equal(vouched.endorsement_bonus, 3);
+  assert.equal(vouched.score, 83);
+  assert.equal(vouched.endorsements.length, 1);
+  assert.equal(vouched.endorsements[0].from, "kepler-notes");
+  assert.equal(vouched.endorsements[0].from_name, "Kepler Notes");
+  assert.ok(vouched.adjustments.some((item) => item.vouch && item.text.includes("Vouched for by Kepler Notes")));
+
+  // Three valid endorsements would give +9, but the bonus is capped at +6.
+  const capped = await applyPolicy({ score: 80, passport: atlas, flags: [] }, "balanced", {
+    now: NOW,
+    baseScore: 80,
+    endorsements: { entries: [...endorsements.entries, ...endorsements.entries, ...endorsements.entries] },
+    endorsementDeps: { loadPassport },
+  });
+  assert.equal(capped.endorsements.length, 3);
+  assert.equal(capped.endorsement_bonus, 6);
+  assert.equal(capped.score, 86);
+
+  // An endorsement with a broken signature is not counted at all.
+  const forged = structuredClone(endorsements.entries);
+  forged[0].statement = "Kepler Labs says Atlas Brief can spend your money.";
+  const rejected = await applyPolicy({ score: 80, passport: atlas, flags: [] }, "balanced", {
+    now: NOW,
+    baseScore: 80,
+    endorsements: { entries: [forged[0]] },
+    endorsementDeps: { loadPassport },
+  });
+  assert.equal(rejected.endorsements.length, 0);
+  assert.equal(rejected.endorsement_bonus, 0);
+});
+
+test("rankUnderPolicy puts blocked passports last and keeps the base score", async () => {
+  const directory = await json("passports/index.json");
+  const loadPassport = async (url) => {
+    const id = String(url).replace(/^passports\//, "").replace(/\.json$/, "");
+    try {
+      return { ok: true, passport: await json(`passports/${id}.json`) };
+    } catch {
+      return { ok: false, error: "not found" };
+    }
+  };
+  const passports = [];
+  for (const entry of directory.entries) passports.push((await loadPassport(entry.url)).passport);
+  const base = await rankTrust(passports, { loadPassport });
+  const baseScores = new Map(base.map((entry) => [entry.id, entry.score]));
+  const strict = await rankUnderPolicy(base, "strict", { now: NOW });
+  assert.equal(strict.length, base.length);
+  let seenBlocked = false;
   for (const entry of strict) {
-    assert.ok(entry.grade, "every entry keeps a grade");
-    assert.ok(entry.adjustments.every((item) => typeof item.points === "number" && item.text));
+    if (entry.blocked) seenBlocked = true;
+    if (seenBlocked) assert.equal(entry.blocked, true, "a blocked passport must not come before an unblocked one");
+    if (entry.blocked) assert.ok(entry.score <= 25);
+    assert.equal(entry.natural_score, baseScores.get(entry.id), "the base score is kept beside the policy score");
   }
+  assert.equal(strict[0].id, "aria-research");
+  assert.equal(strict[0].blocked, false);
+  assert.ok(strict.some((entry) => entry.blocked));
+  strict.forEach((entry, index) => assert.equal(entry.rank_under_policy, index + 1));
+  // The original ranking objects were not mutated.
+  assert.equal(base[0].blocked, undefined);
 });
 
-// ------------------------------------------------------------------ diffs
+// ---------------------------------------------------------------- diffs
 
-test("a passport diff reports no change for the same file", async () => {
-  const aria = await json("passports/aria-research.json");
-  const diff = diffPassports(aria, structuredClone(aria));
-  assert.equal(diff.summary.total, 0);
-  assert.equal(summarizeDiff(diff), "No differences");
+test("diffPassports reports identical passports as the same", () => {
+  const same = diffPassports(kepler, structuredClone(kepler));
+  assert.equal(same.same, true);
+  assert.equal(same.count, 0);
+  assert.deepEqual(same.changes, []);
+  assert.match(same.summary, /identical/);
 });
 
-test("the kepler v1 and current passports differ in the key and seal", async () => {
-  const before = await json("passports/kepler-notes.v1.json");
-  const after = await json("passports/kepler-notes.json");
+test("diffPassports finds the Kepler key rotation between the two shipped versions", () => {
+  const diff = diffPassports(keplerOld, kepler);
+  assert.equal(diff.same, false);
+  assert.equal(diff.count, 2);
+  const fields = diff.changes.map((change) => change.field).sort();
+  assert.deepEqual(fields, ["key_id", "signature"]);
+  const key = diff.changes.find((change) => change.field === "key_id");
+  assert.equal(key.before, keplerOld.passport.key.key_id);
+  assert.equal(key.after, kepler.passport.key.key_id);
+  assert.equal(key.kind, "key");
+  assert.match(diff.summary, /2 differences found/);
+});
+
+test("diffPassports reports capability, limit, date, contact and description changes", () => {
+  const before = structuredClone(kepler);
+  const after = structuredClone(kepler);
+  const p = after.passport;
+  p.description = "A different purpose.";
+  p.expires_at = "2028-09-01T00:00:00.000Z";
+  p.capabilities = p.capabilities.filter((cap) => cap.name !== "draft_outline");
+  p.capabilities.push({ name: "share_notes", description: "Share notes with a friend.", effect: "irreversible" });
+  p.capabilities[0].description = "Summarize a reading into five lines.";
+  p.limits = p.limits.filter((line) => !line.includes("original files"));
+  p.limits.push("Never uses the notes for advertising.");
+  p.contact_policy = { who: "anyone" };
   const diff = diffPassports(before, after);
-  const paths = diff.changes.map((change) => change.path);
-  assert.ok(paths.includes("passport.key.key_id"), `missing key_id change: ${paths.join(", ")}`);
-  assert.ok(paths.includes("passport.key.public_key_jwk.x") || paths.includes("passport.key.public_key_jwk"), "key material change must show");
-  assert.ok(paths.includes("seal.signature.value"), "the seal change must show");
-  assert.equal(diff.summary.total, diff.changes.length);
-  assert.match(summarizeDiff(diff), /difference/);
-});
+  const kinds = Object.fromEntries(diff.changes.map((change) => [change.field, change.kind]));
+  assert.equal(kinds.description, "changed");
+  assert.equal(kinds.expires_at, "date");
+  assert.equal(kinds["capability:share_notes"], "added");
+  assert.equal(kinds["capability:draft_outline"], "removed");
+  assert.equal(kinds["capability:summarize_reading"], "changed");
+  assert.equal(diff.changes.some((change) => change.field === "limits" && change.kind === "added"), true);
+  assert.equal(diff.changes.some((change) => change.field === "limits" && change.kind === "removed"), true);
+  const limitSummary = diff.changes.filter((change) => change.field === "limits").map((change) => `${change.kind}:${change.before || change.after}`).join(" | ");
+  assert.match(limitSummary, /added:Never uses the notes for advertising\./);
+  assert.match(limitSummary, /removed:Never changes or deletes the original files\./);
+  assert.equal(kinds.contact_policy, "policy");
+  const contact = diff.changes.find((change) => change.field === "contact_policy");
+  assert.match(contact.before, /Listed agents only: aria-research, atlas-brief/);
+  assert.equal(contact.after, "Anyone");
+  assert.equal(kinds.signature, undefined, "an unchanged seal is not reported");
 
-test("diff classifies changes into added, removed and changed", () => {
-  const a = {
-    passport: {
-      name: "Agent",
-      limits: ["Never lies.", "Never edits."],
-      capabilities: [{ name: "read", effect: "read" }, { name: "write", effect: "write" }],
-      contact_policy: { who: "anyone" },
-      expires_at: "2027-01-01T00:00:00.000Z",
-    },
-  };
-  const b = {
-    passport: {
-      name: "Agent v2",
-      limits: ["Never lies."],
-      capabilities: [{ name: "read", effect: "read" }, { name: "write", effect: "write" }, { name: "send_email", effect: "send" }],
-      contact_policy: { who: "listed", allowed_agents: ["aria-research"] },
-      expires_at: "2028-01-01T00:00:00.000Z",
-    },
-  };
-  const diff = diffPassports(a, b);
-  const byType = (type) => diff.changes.filter((change) => change.type === type);
-  assert.ok(byType("changed").some((change) => change.path === "passport.name"));
-  assert.ok(byType("removed").some((change) => /limits/.test(change.path)), "a removed limit must show");
-  assert.ok(byType("added").some((change) => /capabilities/.test(change.path)), "a new capability must show");
-  assert.ok(byType("changed").some((change) => change.path === "passport.contact_policy.who"));
-  assert.ok(byType("added").some((change) => /allowed_agents/.test(change.path)));
-  assert.ok(byType("changed").some((change) => change.path === "passport.expires_at"));
-  assert.ok(diff.changes.every((change) => typeof change.path === "string" && "before" in change && "after" in change));
-});
+  // A changed identity or owner is reported too.
+  const renamed = structuredClone(kepler);
+  renamed.passport.name = "Kepler Notes Pro";
+  renamed.passport.owner = { name: "Kepler Labs Inc." };
+  const renameDiff = diffPassports(kepler, renamed);
+  assert.deepEqual(renameDiff.changes.map((change) => change.field).sort(), ["name", "owner"]);
 
-// ------------------------------------------------------------------ QR card and publish text
-
-test("the vendored QR library loads and draws an SVG for a passport URL", async () => {
-  const source = await readFile(path.join(ROOT, "vendor/qrcode.js"), "utf8");
-  const sandbox = { window: {} };
-  sandbox.self = sandbox;
-  sandbox.globalThis = sandbox;
-  new Script(source, { filename: "vendor/qrcode.js" }).runInNewContext(sandbox);
-  assert.equal(typeof sandbox.qrcode, "function");
-  const qr = sandbox.qrcode(0, "M");
-  qr.addData("https://pmg65247.github.io/agent-passport/passports/aria-research.json");
-  qr.make();
-  const svg = qr.createSvgTag({ cellSize: 4, margin: 2 });
-  assert.match(svg, /^<svg /);
-  assert.match(svg, /<rect /);
-  assert.match(svg, /<\/svg>$/);
-});
-
-test("index.html wires the Trust lab as tab 5 with the QR library and stylesheet", async () => {
-  const html = await readFile(path.join(ROOT, "index.html"), "utf8");
-  assert.match(html, /<link rel="stylesheet" href="css\/upgrades\.css">/);
-  assert.match(html, /<script src="vendor\/qrcode\.js"><\/script>/);
-  assert.match(html, /<script type="module" src="js\/upgrades\.js"><\/script>/);
-  assert.match(html, /id="tab-upgrades"/);
-  assert.match(html, /id="panel-upgrades"/);
-  assert.match(html, /id="upgrades-root"/);
-  assert.match(html, /Trust lab/);
-  // The original workbench stays in place.
-  for (const id of ["tab-verify", "panel-verify", "tab-studio", "panel-studio", "tab-directory", "panel-directory", "tab-learn", "panel-learn"]) {
-    assert.match(html, new RegExp(`id="${id}"`));
-  }
-});
-
-test("the shipped pages do not reference remote scripts or styles", async () => {
-  const html = await readFile(path.join(ROOT, "index.html"), "utf8");
-  assert.equal(/<script[^>]+src="https?:\/\//.test(html), false);
-  assert.equal(/<link[^>]+href="https?:\/\//.test(html), false);
+  // Diff also accepts bare passport bodies (no wrapper).
+  const bare = diffPassports(keplerOld.passport, kepler.passport);
+  assert.equal(bare.count, 2);
 });

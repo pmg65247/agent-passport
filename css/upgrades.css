@@ -1,0 +1,311 @@
+/* Trust lab (tab 5) styles. Everything scoped under .up- or #up- so the rest of the
+   workbench is untouched. Works on the dark theme of styles.css and in print. */
+
+.up-root {
+  display: grid;
+  gap: 1.1rem;
+  margin-top: 1rem;
+}
+
+.up-intro .panel-sub {
+  max-width: 70ch;
+}
+
+.up-card {
+  background: var(--panel, #0d1424);
+  border: 1px solid var(--line, #1e2a44);
+  border-radius: 16px;
+  padding: 1.1rem 1.2rem;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.up-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.2rem;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.up-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.up-num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex: none;
+}
+
+.up-sub {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--muted, #93a4c3);
+  max-width: 90ch;
+}
+
+.up-card h5 {
+  margin: 0 0 0.3rem;
+  font-size: 0.92rem;
+}
+
+.up-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.2rem;
+}
+
+.up-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.up-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+
+.up-block {
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.up-card .field { display: grid; gap: 0.3rem; margin: 0; }
+.up-card label { font-size: 0.8rem; color: var(--muted, #93a4c3); }
+.up-card select,
+.up-card input,
+.up-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.up-field-inline { min-width: 240px; max-width: 440px; }
+.up-field-btn { align-self: end; }
+
+.up-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--muted, #93a4c3);
+}
+
+.mini-result.up-ok { color: #6ee7b7; }
+.mini-result.up-bad { color: #fca5a5; }
+
+.up-ok .seal-ring,
+.up-vouch.up-ok .seal-ring { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.5); }
+.up-bad .seal-ring { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+
+.up-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.up-table th,
+.up-table td {
+  text-align: left;
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid var(--line, #1e2a44);
+  vertical-align: top;
+}
+.up-table th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted, #93a4c3); }
+.up-table code { font-size: 0.76rem; }
+.up-table tr.up-blocked td { background: rgba(239, 68, 68, 0.06); }
+
+.up-chip {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--line, #1e2a44);
+  white-space: nowrap;
+}
+.up-chip-revocation { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+.up-chip-rotation { color: #93c5fd; border-color: rgba(59, 130, 246, 0.45); }
+.up-chip-endorsement { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+.up-chip-directory_update { color: #c4b5fd; border-color: rgba(139, 92, 246, 0.45); }
+
+.up-proof,
+.up-result,
+.up-consent {
+  border: 1px solid var(--line, #1e2a44);
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  display: grid;
+  gap: 0.45rem;
+  background: rgba(255, 255, 255, 0.02);
+}
+.up-proof.up-ok,
+.up-result.up-ok { border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.06); }
+.up-result.up-warn { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.06); }
+.up-proof.up-bad,
+.up-result.up-bad { border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.06); }
+.up-consent { border-color: rgba(59, 130, 246, 0.55); background: rgba(59, 130, 246, 0.06); }
+.up-consent h5 { margin: 0; font-size: 0.95rem; }
+
+.up-proof p,
+.up-result p,
+.up-consent p { margin: 0; }
+.up-proof-line { font-size: 0.95rem; }
+.up-proof-line .seal-ring,
+.up-verdict .seal-ring,
+.up-pin .seal-ring {
+  width: 1.35rem;
+  height: 1.35rem;
+  font-size: 0.75rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line, #1e2a44);
+  vertical-align: middle;
+  margin-right: 0.25rem;
+}
+.up-verdict { font-size: 0.95rem; }
+
+.up-list { margin: 0; padding-left: 1.1rem; font-size: 0.84rem; line-height: 1.55; display: grid; gap: 0.25rem; }
+
+.up-pre { max-height: 260px; overflow: auto; font-size: 0.74rem; margin: 0; white-space: pre-wrap; word-break: break-word; }
+.up-pre-wrap { white-space: pre-wrap; word-break: break-word; }
+
+.up-pins .up-note { padding-top: 0.2rem; }
+
+.up-pin {
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line, #1e2a44);
+  font-size: 0.84rem;
+}
+.up-pin-new { border-color: rgba(59, 130, 246, 0.5); background: rgba(59, 130, 246, 0.07); }
+.up-pin-same { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.06); }
+.up-pin-changed {
+  border-color: rgba(245, 158, 11, 0.75);
+  background: rgba(245, 158, 11, 0.12);
+  display: grid;
+  gap: 0.4rem;
+}
+.up-pin-changed .seal-ring { background: rgba(245, 158, 11, 0.25); color: #fcd34d; border-color: rgba(245, 158, 11, 0.6); }
+
+.up-rotation-record {
+  border-left: 3px solid rgba(59, 130, 246, 0.6);
+  padding: 0.35rem 0.65rem;
+  font-size: 0.83rem;
+  background: rgba(59, 130, 246, 0.06);
+}
+
+.up-vouch {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  border: 1px solid var(--line, #1e2a44);
+  border-radius: 12px;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.45rem;
+}
+.up-vouch .seal-ring {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line, #1e2a44);
+  font-size: 0.8rem;
+}
+.up-vouch-line { font-style: italic; margin: 0.2rem 0; }
+
+/* ---- printable passport card ---- */
+.up-card-preview { margin-top: 0.4rem; }
+.up-passport-card {
+  max-width: 520px;
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  background: linear-gradient(160deg, #0e1a33 0%, #101c3a 55%, #0a1226 100%);
+  border: 1px solid #2b3f6b;
+  color: #e8eefc;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  display: grid;
+  gap: 0.6rem;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.up-pc-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: #9fb6e6;
+  border-bottom: 1px solid #2b3f6b;
+  padding-bottom: 0.45rem;
+}
+.up-pc-body { display: flex; gap: 0.9rem; align-items: flex-start; }
+.up-pc-info { flex: 1; min-width: 0; display: grid; gap: 0.35rem; }
+.up-pc-name { font-size: 1.15rem; font-weight: 800; }
+.up-pc-owner { font-size: 0.78rem; color: #9fb6e6; }
+.up-pc-row { font-size: 0.78rem; line-height: 1.4; }
+.up-pc-row ul { margin: 0.15rem 0 0; padding-left: 1rem; }
+.up-pc-qr { flex: none; display: grid; gap: 0.25rem; justify-items: center; width: 132px; }
+.up-pc-qr svg { width: 128px; height: 128px; background: #fff; border-radius: 8px; padding: 4px; box-sizing: border-box; }
+.up-pc-qr-label { font-size: 0.62rem; text-align: center; color: #9fb6e6; line-height: 1.25; }
+.up-pc-foot { font-size: 0.66rem; color: #9fb6e6; border-top: 1px solid #2b3f6b; padding-top: 0.35rem; word-break: break-all; }
+
+.up-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.55rem; font-size: 0.85rem; line-height: 1.5; }
+.up-steps > li > .btn-row,
+.up-steps > li > details { margin-top: 0.4rem; }
+.up-path { font-weight: 700; font-size: 0.86rem; background: rgba(59, 130, 246, 0.14); padding: 0.08rem 0.35rem; border-radius: 5px; }
+
+/* the "provable" line appended under REVOKED verdicts */
+.notary-line {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.08);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.notary-line .seal-ring {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  font-size: 0.7rem;
+  margin-right: 0.25rem;
+  vertical-align: middle;
+}
+
+@media (max-width: 820px) {
+  .up-grid,
+  .up-grid-2,
+  .up-grid-3 { grid-template-columns: 1fr; }
+  .up-pc-body { flex-direction: column; align-items: center; }
+  .up-pc-info { width: 100%; }
+}
+
+@media print {
+  body * { visibility: hidden !important; }
+  #up-card-preview,
+  #up-card-preview * { visibility: visible !important; }
+  #up-card-preview { position: absolute; left: 0; top: 0; width: 100%; }
+  .up-passport-card {
+    box-shadow: none;
+    background: #fff !important;
+    color: #111 !important;
+    border: 2px solid #111 !important;
+  }
+  .up-pc-head, .up-pc-owner, .up-pc-qr-label, .up-pc-foot { color: #333 !important; border-color: #999 !important; }
+}

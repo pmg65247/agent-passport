@@ -8,8 +8,12 @@
     <meta name="theme-color" content="#070b14">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/upgrades.css">
+    <!-- QR code generator: qrcode-generator 1.4.4 by Kazuhiko Arase (MIT), see vendor/README.md -->
+    <script src="vendor/qrcode.js"></script>
     <!-- The app works even if the assistant runtime fails to load. Both share one module. -->
     <script type="module" src="js/app.js"></script>
+    <script type="module" src="js/upgrades.js"></script>
     <script type="module" src="site.js"></script>
   </head>
   <body>
@@ -122,6 +126,7 @@
           <button class="tab-btn" type="button" role="tab" id="tab-create" data-tab="create" aria-controls="panel-create" aria-selected="false">2 · Passport creator</button>
           <button class="tab-btn" type="button" role="tab" id="tab-verify" data-tab="verify" aria-controls="panel-verify" aria-selected="false">3 · Verifier &amp; signed replies</button>
           <button class="tab-btn" type="button" role="tab" id="tab-directory" data-tab="directory" aria-controls="panel-directory" aria-selected="false">4 · Trust directory</button>
+          <button class="tab-btn" type="button" role="tab" id="tab-upgrades" data-tab="upgrades" aria-controls="panel-upgrades" aria-selected="false">5 · Trust lab</button>
         </div>
 
         <!-- ---------------- DEMO ---------------- -->
@@ -283,6 +288,13 @@ Never answers graded exam questions."></textarea>
             </table>
           </div>
           <p class="dir-legend">Score parts: valid wax seal 25 · listed in the signed directory with the same key 20 · inside validity dates 15 · not revoked 15 · declares limits 10 · contact rule 3–5 · capabilities 2–10 (read-only 10, write 6, irreversible 2) · modern key algorithm 3–5 · key fingerprint matches 5.</p>
+        </div>
+
+        <!-- ---------------- TRUST LAB (upgrades) ---------------- -->
+        <div id="panel-upgrades" class="tab-panel" role="tabpanel" aria-labelledby="tab-upgrades" hidden>
+          <div id="upgrades-root" class="up-root">
+            <p class="panel-sub">Loading the Trust lab…</p>
+          </div>
         </div>
       </section>
 

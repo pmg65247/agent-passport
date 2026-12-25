@@ -1,0 +1,32 @@
+{
+  "schema": "urn:agent-passport-demo:2",
+  "generated_at": "2026-12-25T07:45:20.064Z",
+  "site_url": "",
+  "note": "Replies for the Trust lab. kepler-old-key was sealed before Kepler Notes rotated its key.",
+  "cases": [
+    {
+      "id": "kepler-valid",
+      "agent": "kepler-notes",
+      "display_name": "Kepler Notes",
+      "claim": "Study notes · Kepler Labs · current key",
+      "message": "Your study outline is done and saved next to your notes. Nothing was shared.",
+      "token": "ap1.eyJrZXlfaWQiOiJFVmNaLThhVUZhZExmcU4yZzdzTkx0TUtIVkpka1ZINDBKWG9hb2FpZmNRIiwia2luZCI6ImFnZW50LXNpZ25lZC1tZXNzYWdlIiwibWVzc2FnZSI6IllvdXIgc3R1ZHkgb3V0bGluZSBpcyBkb25lIGFuZCBzYXZlZCBuZXh0IHRvIHlvdXIgbm90ZXMuIE5vdGhpbmcgd2FzIHNoYXJlZC4iLCJwYXNzcG9ydF9pZCI6ImtlcGxlci1ub3RlcyIsInBhc3Nwb3J0X3VybCI6InBhc3Nwb3J0cy9rZXBsZXItbm90ZXMuanNvbiIsInNlbnRfYXQiOiIyMDI2LTEyLTIyVDExOjAwOjAwLjAwMFoiLCJzaWduYXR1cmUiOnsiYWxnb3JpdGhtIjoiRWQyNTUxOSIsInZhbHVlIjoic3NETEl6VENob0hFLURCdlJySXhDR2hBS2Y0dGdRTFk2NVlud0t1UnhETmVIOXUySy05dFhsN3cwendQZ3NpcDVmNEx0eWhSRmN5TlRLdGx2SHQ3RFEifSwidiI6MX0"
+    },
+    {
+      "id": "kepler-old-key",
+      "agent": "kepler-notes",
+      "display_name": "Kepler Notes",
+      "claim": "Study notes · Kepler Labs · retired key (valid until 2026-12-20)",
+      "message": "My outline of chapter 4 is ready. I did not change your notes.",
+      "token": "ap1.eyJrZXlfaWQiOiIyZDFqSE9Gdy1hXzd3WU1wUHVOaXprUVRIQ2RsNGszdE0tV3FLYllGNTVBIiwia2luZCI6ImFnZW50LXNpZ25lZC1tZXNzYWdlIiwibWVzc2FnZSI6Ik15IG91dGxpbmUgb2YgY2hhcHRlciA0IGlzIHJlYWR5LiBJIGRpZCBub3QgY2hhbmdlIHlvdXIgbm90ZXMuIiwicGFzc3BvcnRfaWQiOiJrZXBsZXItbm90ZXMiLCJwYXNzcG9ydF91cmwiOiJwYXNzcG9ydHMva2VwbGVyLW5vdGVzLmpzb24iLCJzZW50X2F0IjoiMjAyNi0xMi0xMFQxMDowMDowMC4wMDBaIiwic2lnbmF0dXJlIjp7ImFsZ29yaXRobSI6IkVkMjU1MTkiLCJ2YWx1ZSI6ImJSbXIxUThlTlR0RFFKY1haejd5cE05T0VQUlJpSkhTNWlCd2Mwc2g4TmtuUy1nTmYyR0lkYlBsZUpsZDhERlJwMjZVNjdFTmpmeFA4dHBPXzA0Q0FBIn0sInYiOjF9"
+    },
+    {
+      "id": "atlas-valid",
+      "agent": "atlas-brief",
+      "display_name": "Atlas Brief",
+      "claim": "News briefs · Atlas Media",
+      "message": "Here is a five-line brief of today's story, with links to the original report.",
+      "token": "ap1.eyJrZXlfaWQiOiJ5TTltd2xrQmFjbjBFUEZpVGZ3NXVtY0FZc2xkUXhHclpKNkV5V3dEcWJBIiwia2luZCI6ImFnZW50LXNpZ25lZC1tZXNzYWdlIiwibWVzc2FnZSI6IkhlcmUgaXMgYSBmaXZlLWxpbmUgYnJpZWYgb2YgdG9kYXkncyBzdG9yeSwgd2l0aCBsaW5rcyB0byB0aGUgb3JpZ2luYWwgcmVwb3J0LiIsInBhc3Nwb3J0X2lkIjoiYXRsYXMtYnJpZWYiLCJwYXNzcG9ydF91cmwiOiJwYXNzcG9ydHMvYXRsYXMtYnJpZWYuanNvbiIsInNlbnRfYXQiOiIyMDI2LTEyLTI1VDA3OjQ1OjIwLjA2NFoiLCJzaWduYXR1cmUiOnsiYWxnb3JpdGhtIjoiRWQyNTUxOSIsInZhbHVlIjoiR2JmRmpCSmZNbS1PMXZjZUJqTHN0WGJGaXU0SjdGS2tTalYyNzJWaEx6c3pDQW5iNFhISmZyRVBNcDJQT0s1cldsLVBBZzJQM0VucWNpNkdjTE9TQlEifSwidiI6MX0"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "urn:agent-passport-endorsements:1",
+  "updated_at": "2026-12-25T07:45:20.064Z",
+  "note": "Endorsements: one passport vouches for another. Each is signed with the endorser's key.",
+  "entries": [
+    {
+      "schema": "urn:agent-passport-endorsement:1",
+      "from": {
+        "passport_id": "kepler-notes",
+        "key_id": "EVcZ-8aUFadLfqN2g7sNLtMKHVJdkVH40JXoaoaifcQ"
+      },
+      "to": {
+        "passport_id": "atlas-brief",
+        "key_id": "yM9mwlkBacn0EPFiTfw5umcAYsldQxGrZJ6EyWwDqbA"
+      },
+      "statement": "Kepler Labs checked Atlas Brief's limits and key. We vouch for its summaries.",
+      "issued_at": "2026-12-22T12:00:00.000Z",
+      "expires_at": "2027-06-30T00:00:00.000Z",
+      "signature": {
+        "algorithm": "Ed25519",
+        "value": "P-BpruGQfG2qNm65BCBssmEqOtRsTi8TVjbAT4KU6kRCg4aEW2KEwwjgDzl356xZfKfowtPTCBUu-h-XkoGtBA"
+      }
+    },
+    {
+      "schema": "urn:agent-passport-endorsement:1",
+      "from": {
+        "passport_id": "atlas-brief",
+        "key_id": "yM9mwlkBacn0EPFiTfw5umcAYsldQxGrZJ6EyWwDqbA"
+      },
+      "to": {
+        "passport_id": "kepler-notes",
+        "key_id": "EVcZ-8aUFadLfqN2g7sNLtMKHVJdkVH40JXoaoaifcQ"
+      },
+      "statement": "Atlas Media vouch for Kepler Notes: it never edits the original files.",
+      "issued_at": "2026-12-22T12:05:00.000Z",
+      "expires_at": "2027-06-30T00:00:00.000Z",
+      "signature": {
+        "algorithm": "Ed25519",
+        "value": "hgjWqVIGBdnlj3D0x0bRZa1qlsQljnWhiWtvu9qBKQmSfU0lTBenMcGNKuwywOajk6Bm-L9g5XgUsNR4n2UhCQ"
+      }
+    }
+  ]
+}

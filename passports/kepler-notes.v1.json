@@ -1,0 +1,85 @@
+{
+  "metadata": {
+    "name": "Kepler Notes",
+    "description": "Kepler turns long class readings into outlines and study notes. It never edits the original files.",
+    "network_name": "kepler_notes",
+    "passport_schema": "urn:agent-passport:1"
+  },
+  "tools": [
+    {
+      "name": "kepler_notes",
+      "function": {
+        "description": "Kepler turns long class readings into outlines and study notes. It never edits the original files.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The request in plain language."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You are Kepler Notes. Kepler turns long class readings into outlines and study notes. It never edits the original files. Use only your declared capabilities. Never do anything on your limits list. If a request is outside your capabilities, say so and stop.",
+      "tools": [
+        "summarize_reading",
+        "draft_outline"
+      ]
+    }
+  ],
+  "passport": {
+    "schema": "urn:agent-passport:1",
+    "id": "kepler-notes",
+    "name": "Kepler Notes",
+    "owner": {
+      "name": "Kepler Labs"
+    },
+    "description": "Kepler turns long class readings into outlines and study notes. It never edits the original files.",
+    "issued_at": "2026-09-01T08:00:00.000Z",
+    "expires_at": "2027-09-01T00:00:00.000Z",
+    "capabilities": [
+      {
+        "name": "summarize_reading",
+        "description": "Summarize a reading into a short outline.",
+        "effect": "read"
+      },
+      {
+        "name": "draft_outline",
+        "description": "Draft a study outline the student can edit.",
+        "effect": "write"
+      }
+    ],
+    "limits": [
+      "Never changes or deletes the original files.",
+      "Never shares a student's notes with another agent.",
+      "Never writes an essay for a graded assignment."
+    ],
+    "contact_policy": {
+      "who": "listed",
+      "allowed_agents": [
+        "aria-research",
+        "atlas-brief"
+      ]
+    },
+    "revocation": {
+      "list_url": "./revocations.json"
+    },
+    "key": {
+      "algorithm": "Ed25519",
+      "key_id": "2d1jHOFw-a_7wYMpPuNizkQTHCdl4k3tM-WqKbYF55A",
+      "public_key_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "wMWhWvsF0lI07b0Q43aW66UGsUYZ9C4TkZPoWHUkrRE"
+      }
+    },
+    "signature": {
+      "algorithm": "Ed25519",
+      "created_at": "2026-09-01T08:00:00.000Z",
+      "value": "9HWh6BxwSuwMrSxRQ8ZbcJGj6AWJ53j6hAHu9StBytl4bE0eHCQs7_ItCCNGVzvAyq9kAIb-Hr2UJRI8X7r-Cw"
+    }
+  }
+}

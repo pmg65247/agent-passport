@@ -1,0 +1,11 @@
+{
+  "schema": "urn:agent-passport-notary-checkpoint:1",
+  "length": 6,
+  "head": "AVfgNS-KGnnAUf-Ay33NvKMX-XWNktuXisMeQFGWA9U",
+  "computed_at": "2026-12-25T07:45:20.064Z",
+  "notary_key_id": "hngTkb_NP-9NS9bJ-NKQBQiQ4e_5t53aZh1XdphJZkk",
+  "signature": {
+    "algorithm": "Ed25519",
+    "value": "BZ7Lr2m02yoSPSGtRHWfcP7Av-96Txr3v9o85J77wN2EsCizTtplg1cPYntyG8Obv-CehAgFvJE9-Dp_klnWBQ"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "urn:agent-passport-rotations:1",
+  "updated_at": "2026-12-25T07:45:20.064Z",
+  "note": "Key rotation records. Each record is signed by the retired key and by the new key.",
+  "entries": [
+    {
+      "schema": "urn:agent-passport-rotation:1",
+      "passport_id": "kepler-notes",
+      "old_key_id": "2d1jHOFw-a_7wYMpPuNizkQTHCdl4k3tM-WqKbYF55A",
+      "old_public_key_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "wMWhWvsF0lI07b0Q43aW66UGsUYZ9C4TkZPoWHUkrRE"
+      },
+      "new_key_id": "EVcZ-8aUFadLfqN2g7sNLtMKHVJdkVH40JXoaoaifcQ",
+      "new_public_key_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "HRKIm9db_usluZXvoNCASnXH0B2_NqTIYnSXxNmbE6U"
+      },
+      "algorithm": "Ed25519",
+      "rotated_at": "2026-12-20T09:00:00.000Z",
+      "reason": "Scheduled yearly key rotation.",
+      "signatures": {
+        "old": "KiriWwQZH1Z9H4VtRn9Yydf9cC9W-e_MMfQBGQHBPDIvtHCx8c4mxrh47kMm2q5GG5aGcbyxHjrAQA7074p1Aw",
+        "new": "GPEdT3K5pNCEexeqWwpW0jX_EczybSyEf4LkPKmP64FaLsYHXU8DJxz9clndqcoEaXyzB8edtwXttPLEGPIOBQ"
+      }
+    }
+  ]
+}

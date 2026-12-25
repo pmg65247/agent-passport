@@ -1,0 +1,136 @@
+{
+  "schema": "urn:agent-passport-notary:1",
+  "name": "Agent Passport Notary",
+  "created_at": "2026-12-25T07:45:20.064Z",
+  "notary_key": {
+    "algorithm": "Ed25519",
+    "key_id": "hngTkb_NP-9NS9bJ-NKQBQiQ4e_5t53aZh1XdphJZkk",
+    "public_key_jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "Bl9ZGVj4zbFaNf_P3KlBSaDPWDEJxnfOx5be_mhkao8"
+    }
+  },
+  "entries": [
+    {
+      "seq": 0,
+      "prev_hash": "",
+      "type": "directory_update",
+      "recorded_at": "2026-12-25T07:45:20.064Z",
+      "payload": {
+        "subject": "trust directory",
+        "directory_updated_at": "2026-12-25T07:15:12.463Z",
+        "passport_count": 5,
+        "note": "Notary log opened. This entry fixes the trust directory snapshot the log started from."
+      },
+      "hash": "20CGDBWYwMuE8Nao2ZEUE-icGai8tU8M5PlZRo5AT8Y",
+      "signature": {
+        "algorithm": "Ed25519",
+        "value": "974XnPJ5fsHmv_yM-_4j4Fwp0qFpbDadrWuBFnKAP9dFOuNFLkUVVEsWwI7sG8qwLm7xeT8DKyiU9CfhbhGgCw"
+      }
+    },
+    {
+      "seq": 1,
+      "prev_hash": "20CGDBWYwMuE8Nao2ZEUE-icGai8tU8M5PlZRo5AT8Y",
+      "type": "revocation",
+      "recorded_at": "2026-12-25T07:45:20.064Z",
+      "payload": {
+        "passport_id": "quiz-sprite",
+        "key_id": "C2mdJo2ORWTgyShFh-YbFdBYdp5YGjqLCDhxGefpuXE",
+        "revoked_at": "2026-11-30T00:00:00.000Z",
+        "reason": "Its private key was found in a public code repository. Anyone could seal replies in its name.",
+        "reported_by": "Agent Passport directory"
+      },
+      "hash": "GWwckpe5bZJ6LMQHBpEtjZ8tf0jqwlUUNTytp43jIb8",
+      "signature": {
+        "algorithm": "Ed25519",
+        "value": "JO_ZII3AMz1v-vq2NL63eVMzdTsCsWt30ZGyxWsmqFX4TlcQw_8SueUm_oPKnDLml1DbyT971hQdYAc7JrnsDg"
+      }
+    },
+    {
+      "seq": 2,
+      "prev_hash": "GWwckpe5bZJ6LMQHBpEtjZ8tf0jqwlUUNTytp43jIb8",
+      "type": "revocation",
+      "recorded_at": "2026-12-25T07:45:20.064Z",
+      "payload": {
+        "passport_id": "aria-research",
+        "key_id": "PxHM06ouuhd8z4MmIZsSy-3a4q9YYVFEaRyyyC_fCSg",
+        "revoked_at": "2026-12-22T12:00:00.000Z",
+        "reason": "Copy of Aria Research Assistant's identity with an unregistered key. It was never a real Aria key.",
+        "reported_by": "Agent Passport directory"
+      },
+      "hash": "cxbm3G5FtiM5KJC9mFxGhhtuoYTm0iPZz0UtbgKUlRE",
+      "signature": {
+        "algorithm": "Ed25519",
+        "value": "Q9Wuz_AfP3rJ6nz5oB-zOI4q-VGRiXcOSiv8CKXJ3Z2hO5sGHd-vZA5_8qyq9nVvNHxkS6l4tMAXNNbiJU1QBQ"
+      }
+    },
+    {
+      "seq": 3,
+      "prev_hash": "cxbm3G5FtiM5KJC9mFxGhhtuoYTm0iPZz0UtbgKUlRE",
+      "type": "rotation",
+      "recorded_at": "2026-12-25T07:45:20.064Z",
+      "payload": {
+        "passport_id": "kepler-notes",
+        "old_key_id": "2d1jHOFw-a_7wYMpPuNizkQTHCdl4k3tM-WqKbYF55A",
+        "new_key_id": "EVcZ-8aUFadLfqN2g7sNLtMKHVJdkVH40JXoaoaifcQ",
+        "rotated_at": "2026-12-20T09:00:00.000Z",
+        "reason": "Scheduled yearly key rotation.",
+        "record_hash": "d85aee624c47fb81aada89fbd2c10bbd7e4ed4b5008fa2bcb14193340d4d330b"
+      },
+      "hash": "ZnwTK258CsJnrKsLb8iEyIlk2NId37MYR85xWwpK3EU",
+      "signature": {
+        "algorithm": "Ed25519",
+        "value": "dMBsEv367MumfNQFxQdUPSTR71kSoXlYQi1Cu2AuigMZ3vTYx3odrrm_YGiGCjU-ETwQY0A9Ld0CY_rydWgZDw"
+      }
+    },
+    {
+      "seq": 4,
+      "prev_hash": "ZnwTK258CsJnrKsLb8iEyIlk2NId37MYR85xWwpK3EU",
+      "type": "endorsement",
+      "recorded_at": "2026-12-25T07:45:20.064Z",
+      "payload": {
+        "from": {
+          "passport_id": "kepler-notes",
+          "key_id": "EVcZ-8aUFadLfqN2g7sNLtMKHVJdkVH40JXoaoaifcQ"
+        },
+        "to": {
+          "passport_id": "atlas-brief",
+          "key_id": "yM9mwlkBacn0EPFiTfw5umcAYsldQxGrZJ6EyWwDqbA"
+        },
+        "statement": "Kepler Labs checked Atlas Brief's limits and key. We vouch for its summaries.",
+        "issued_at": "2026-12-22T12:00:00.000Z",
+        "expires_at": "2027-06-30T00:00:00.000Z"
+      },
+      "hash": "aoxbEr3fcseooFA6E59UxeEwjVZ_-byDmoGYNgxn1o4",
+      "signature": {
+        "algorithm": "Ed25519",
+        "value": "cEBIDO4vyP8to_Slwn-5rLv7qqKVBFl7TIB-5d-NLH8sDQOwruaTyWC6sfQCuvYHtTX9Gw60ynOkqdpuxUgjAQ"
+      }
+    },
+    {
+      "seq": 5,
+      "prev_hash": "aoxbEr3fcseooFA6E59UxeEwjVZ_-byDmoGYNgxn1o4",
+      "type": "endorsement",
+      "recorded_at": "2026-12-25T07:45:20.064Z",
+      "payload": {
+        "from": {
+          "passport_id": "atlas-brief",
+          "key_id": "yM9mwlkBacn0EPFiTfw5umcAYsldQxGrZJ6EyWwDqbA"
+        },
+        "to": {
+          "passport_id": "kepler-notes",
+          "key_id": "EVcZ-8aUFadLfqN2g7sNLtMKHVJdkVH40JXoaoaifcQ"
+        },
+        "statement": "Atlas Media vouch for Kepler Notes: it never edits the original files.",
+        "issued_at": "2026-12-22T12:05:00.000Z",
+        "expires_at": "2027-06-30T00:00:00.000Z"
+      },
+      "hash": "AVfgNS-KGnnAUf-Ay33NvKMX-XWNktuXisMeQFGWA9U",
+      "signature": {
+        "algorithm": "Ed25519",
+        "value": "Y-v5MKHqYcfkKuAlHNJlE-gHl7N1fs9eZeU2eCcPNik9N9TcZz0NtoDtfdFuL4TLihyToweIzvoVCbDFTBpuBw"
+      }
+    }
+  ]
+}

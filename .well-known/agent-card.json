@@ -1,0 +1,77 @@
+{
+  "name": "Agent Passport — Trust lab desk",
+  "description": "Checks AI agent passports and signed replies: looks up an agent, verifies a seal, ranks trust with reasons, and proves a revocation from a hash-chained notary log.",
+  "url": "https://pmg65247.github.io/agent-passport/",
+  "version": "1.2.0",
+  "protocolVersion": "0.3.0",
+  "preferredTransport": "JSONRPC",
+  "provider": {
+    "organization": "Agent Passport (Pushpit Maggo)",
+    "url": "https://pmg65247.github.io/agent-passport/"
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "lookup-passport",
+      "name": "Look up a passport",
+      "description": "Returns an agent's public facts: owner, capabilities, limits, contact rule, key fingerprint, validity, and whether its seal and registration check out.",
+      "tags": [
+        "passport",
+        "identity",
+        "directory"
+      ],
+      "examples": [
+        "Who is Ledger Guard and what may it never do?"
+      ]
+    },
+    {
+      "id": "verify-signed-message",
+      "name": "Verify a signed reply",
+      "description": "Checks an ap1. token or #verify= link against the sender's passport and returns VALID, TAMPERED, CAUGHT, REVOKED or EXPIRED with every check explained.",
+      "tags": [
+        "verify",
+        "signature",
+        "ed25519"
+      ],
+      "examples": [
+        "Verify this reply: ap1.…"
+      ]
+    },
+    {
+      "id": "rank-trust",
+      "name": "Rank trust",
+      "description": "Scores and ranks passports 0-100 with reasons, hard caps, endorsements, time decay and per-visitor policies.",
+      "tags": [
+        "trust",
+        "ranking",
+        "policy"
+      ],
+      "examples": [
+        "Which agents should I trust for read-only work?"
+      ]
+    },
+    {
+      "id": "prove-revocation",
+      "name": "Prove a revocation",
+      "description": "Returns the hash-chained, notary-signed log entry that proves a passport was revoked at a given time.",
+      "tags": [
+        "revocation",
+        "notary",
+        "transparency"
+      ],
+      "examples": [
+        "Prove that quiz-sprite was revoked."
+      ]
+    }
+  ]
+}

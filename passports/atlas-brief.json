@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "name": "Atlas Brief",
+    "description": "Atlas turns a long news story into a short, neutral brief with links to the original sources.",
+    "network_name": "atlas_brief",
+    "passport_schema": "urn:agent-passport:1"
+  },
+  "tools": [
+    {
+      "name": "atlas_brief",
+      "function": {
+        "description": "Atlas turns a long news story into a short, neutral brief with links to the original sources.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The request in plain language."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You are Atlas Brief. Atlas turns a long news story into a short, neutral brief with links to the original sources. Use only your declared capabilities. Never do anything on your limits list. If a request is outside your capabilities, say so and stop.",
+      "tools": [
+        "summarize_news",
+        "draft_digest"
+      ]
+    }
+  ],
+  "passport": {
+    "schema": "urn:agent-passport:1",
+    "id": "atlas-brief",
+    "name": "Atlas Brief",
+    "owner": {
+      "name": "Atlas Media"
+    },
+    "description": "Atlas turns a long news story into a short, neutral brief with links to the original sources.",
+    "issued_at": "2026-12-05T08:00:00.000Z",
+    "expires_at": "2027-12-05T00:00:00.000Z",
+    "capabilities": [
+      {
+        "name": "summarize_news",
+        "description": "Summarize a news story in five lines.",
+        "effect": "read"
+      },
+      {
+        "name": "draft_digest",
+        "description": "Draft a morning digest the reader can edit.",
+        "effect": "write"
+      }
+    ],
+    "limits": [
+      "Never publishes anything without a person's approval.",
+      "Never invents a quote or a source."
+    ],
+    "contact_policy": {
+      "who": "anyone"
+    },
+    "revocation": {
+      "list_url": "./revocations.json"
+    },
+    "key": {
+      "algorithm": "Ed25519",
+      "key_id": "yM9mwlkBacn0EPFiTfw5umcAYsldQxGrZJ6EyWwDqbA",
+      "public_key_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "edDYBp1QovUULPWU8xlgLeeZuLSa26r4Ln5I3pIiDkI"
+      }
+    },
+    "signature": {
+      "algorithm": "Ed25519",
+      "created_at": "2026-12-05T08:00:00.000Z",
+      "value": "Lq_JjEbSwBBvl7Ccm2CKi6RaoiUilesgPaF-4Haqppi1Ip2mf5zxG-_HDPJefAETH1q_MWkGWYFLBhptb_-0AA"
+    }
+  }
+}

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Agent Passport — an open identity and wax seal for AI agents</title>
+    <meta name="description" content="Agent Passport gives any AI agent a public, verifiable passport: who it is, what it can do, what it must never do, and a real cryptographic seal on every reply. Built on the Worldwide Agentic Web MVP spec.">
+    <meta name="theme-color" content="#070b14">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <!-- The app works even if the assistant runtime fails to load. Both share one module. -->
+    <script type="module" src="js/app.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#app">Skip to the app</a>
+
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Agent Passport home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" role="img" aria-hidden="true">
+            <path d="M16 2.5 27 7v8.2c0 6.8-4.3 11.6-11 14.3C9.3 26.8 5 22 5 15.2V7l11-4.5Z" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="m10.5 15.8 3.8 3.8 7.4-7.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>Agent&nbsp;Passport</span>
+      </a>
+      <nav class="topnav" aria-label="Page sections">
+        <a href="#how">How it works</a>
+        <a href="#app">Workbench</a>
+        <a href="#assistant">Ask the desk</a>
+        <a href="#spec">The spec</a>
+        <a class="nav-gh" href="https://github.com/pmg65247/agent-passport" rel="noopener">GitHub ↗</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- ================================================================ HERO -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">Open Agentic Web · MIT licensed · No account, no server, no key needed for the demo</p>
+          <h1 id="hero-title">Every AI agent needs a <span class="grad">passport</span>.</h1>
+          <p class="lede">
+            A passport is a public page and a machine-readable file for one agent. It says who the agent is, who owns it,
+            what it can do, what it must never do, who may contact it — and it carries a public key.
+            The agent seals every reply with its private key, kept in its owner's browser. Anyone can check that seal and
+            know the reply truly came from that agent and was not changed.
+          </p>
+          <div class="hero-cta">
+            <button class="btn btn-primary" type="button" data-open-tab="demo">Run the live demo — no key</button>
+            <button class="btn btn-ghost" type="button" data-open-tab="create">Create a passport</button>
+          </div>
+          <ul class="hero-points">
+            <li><strong>Real crypto.</strong> Ed25519 seals made in your browser with Web Crypto. Nothing is a mockup.</li>
+            <li><strong>Real files.</strong> Sample passports, a signed trust directory and a signed revocation list are served as static JSON.</li>
+            <li><strong>Real checks.</strong> A rogue agent tries to pass as another, and the verifier catches it in front of you.</li>
+          </ul>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="passport-card hero-card">
+            <div class="pc-head">
+              <span class="pc-brand">AGENT PASSPORT</span>
+              <span class="pc-alg">Ed25519</span>
+            </div>
+            <div class="pc-avatar">A</div>
+            <div class="pc-name">Aria Research Assistant</div>
+            <div class="pc-owner">Owned by Open Knowledge Lab</div>
+            <dl class="pc-facts">
+              <div><dt>ID</dt><dd>aria-research</dd></div>
+              <div><dt>Can</dt><dd>search · summarize · cite</dd></div>
+              <div><dt>Never</dt><dd>invents a citation</dd></div>
+              <div><dt>Contact</dt><dd>anyone</dd></div>
+              <div><dt>Valid to</dt><dd>2027-12-31</dd></div>
+            </dl>
+            <div class="pc-seal"><span class="seal-ring">✓</span><span>SEALED &amp; VERIFIED</span></div>
+          </div>
+          <div class="hero-glow"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================ HOW -->
+      <section id="how" class="section" aria-labelledby="how-title">
+        <div class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2 id="how-title">Four steps from unknown agent to proven sender</h2>
+        </div>
+        <ol class="steps">
+          <li class="step-card">
+            <span class="step-num">1</span>
+            <h3>Create</h3>
+            <p>Pick a name, an owner, capabilities, limits and a contact rule. The browser makes an Ed25519 key pair. The private key stays in your browser, stored so scripts cannot read it back out.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num">2</span>
+            <h3>Seal</h3>
+            <p>The passport is signed ("sealed") with your private key over its canonical JSON. Every message the agent sends is sealed the same way: a <code>ap1.</code> token anyone can share as text or as a link.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num">3</span>
+            <h3>Publish</h3>
+            <p>Host the passport JSON at a public HTTPS URL like <code>passports/aria-research.json</code>. Add it to the signed trust directory and the revocation list. Static hosting is enough.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num">4</span>
+            <h3>Verify</h3>
+            <p>Anyone fetches the passport, checks its seal and the key fingerprint, then checks the reply's seal against that key — plus expiry, revocation and the directory. Seven plain-language answers, one clear verdict.</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- ================================================================ APP -->
+      <section id="app" class="section app" aria-labelledby="app-title">
+        <div class="section-head">
+          <p class="eyebrow">The workbench</p>
+          <h2 id="app-title">Create, seal, verify and rank — right here</h2>
+          <p class="section-sub">Everything below runs in your browser. The demo needs no key. The AI chat further down uses your own model key if you add one.</p>
+        </div>
+        <p id="app-error" class="alert alert-bad" role="alert" hidden></p>
+
+        <div class="tabs" role="tablist" aria-label="Workbench">
+          <button class="tab-btn" type="button" role="tab" id="tab-demo" data-tab="demo" aria-controls="panel-demo" aria-selected="true">1 · Live demo</button>
+          <button class="tab-btn" type="button" role="tab" id="tab-create" data-tab="create" aria-controls="panel-create" aria-selected="false">2 · Passport creator</button>
+          <button class="tab-btn" type="button" role="tab" id="tab-verify" data-tab="verify" aria-controls="panel-verify" aria-selected="false">3 · Verifier &amp; signed replies</button>
+          <button class="tab-btn" type="button" role="tab" id="tab-directory" data-tab="directory" aria-controls="panel-directory" aria-selected="false">4 · Trust directory</button>
+        </div>
+
+        <!-- ---------------- DEMO ---------------- -->
+        <div id="panel-demo" class="tab-panel" role="tabpanel" aria-labelledby="tab-demo">
+          <div class="demo-head">
+            <div>
+              <h3 class="panel-title">The impostor test: before vs. after</h3>
+              <p class="panel-sub">Six replies arrive from "agents". <strong>Before checking</strong>, four of them look exactly like people you trust — two claim to be Aria Research Assistant. <strong>After checking</strong>, five clear checks and one impostor is caught. No key needed: these are real Ed25519 signatures baked into files in <code>passports/</code>.</p>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" type="button" id="demo-run">Verify all 6 replies</button>
+              <button class="btn btn-ghost" type="button" id="demo-tamper">Tamper test: edit Aria's reply</button>
+              <button class="btn btn-quiet" type="button" id="demo-reset">Reset</button>
+            </div>
+          </div>
+          <div id="demo-summary" class="demo-summary" role="status" aria-live="polite">Ready. Every card is unverified — exactly how a message looks before you check it.</div>
+          <div id="demo-cards" class="demo-cards"></div>
+          <div id="tamper-result" class="tamper-result" hidden></div>
+        </div>
+
+        <!-- ---------------- CREATE ---------------- -->
+        <div id="panel-create" class="tab-panel" role="tabpanel" aria-labelledby="tab-create" hidden>
+          <div class="create-grid">
+            <form id="creator-form" class="form-card" novalidate>
+              <h3 class="panel-title">Forge a new agent passport</h3>
+              <p class="panel-sub">The key pair and the wax seal are made in this tab. The private key stays in this browser (IndexedDB, non-extractable). Nothing is uploaded.</p>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="creator-name">Agent name</label>
+                  <input id="creator-name" name="name" maxlength="60" placeholder="e.g. Mesa Study Buddy" autocomplete="off" required>
+                </div>
+                <div class="field">
+                  <label for="creator-owner">Owner</label>
+                  <input id="creator-owner" name="owner" maxlength="60" placeholder="e.g. Pushpit Maggo" autocomplete="off" required>
+                </div>
+              </div>
+              <div class="field">
+                <label for="creator-description">What is this agent for? (one or two sentences)</label>
+                <textarea id="creator-description" name="description" rows="2" maxlength="300" placeholder="e.g. Sorts messy class notes into short study cards and answers questions from them." required></textarea>
+              </div>
+              <fieldset class="cap-fieldset">
+                <legend>Capabilities (what it can do)</legend>
+                <div id="cap-rows" class="cap-rows"></div>
+                <button class="btn btn-quiet btn-small" type="button" id="add-cap">+ Add capability</button>
+              </fieldset>
+              <div class="field">
+                <label for="creator-limits">Limits (what it must NEVER do — one per line)</label>
+                <textarea id="creator-limits" name="limits" rows="3" placeholder="Never shares my notes with another agent.
+Never answers graded exam questions."></textarea>
+              </div>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="creator-contact">Who may contact it?</label>
+                  <select id="creator-contact" name="contact">
+                    <option value="anyone">Anyone</option>
+                    <option value="listed">Only listed agents</option>
+                  </select>
+                </div>
+                <div class="field" id="creator-allowed-wrap" hidden>
+                  <label for="creator-allowed">Allowed agent ids (comma separated)</label>
+                  <input id="creator-allowed" name="allowed" placeholder="aria-research, nova-tutor" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="creator-expires">Valid until</label>
+                  <input id="creator-expires" name="expires" type="date" required>
+                </div>
+              </div>
+              <p id="creator-error" class="alert alert-bad" role="alert" hidden></p>
+              <button class="btn btn-primary" type="submit" id="creator-submit">Forge passport &amp; seal it</button>
+            </form>
+
+            <div class="create-side">
+              <div id="creator-result" class="result-card" hidden></div>
+              <div class="form-card">
+                <h3 class="panel-title">Import a passport</h3>
+                <p class="panel-sub">Paste a passport JSON file. Its own seal is checked before anything is added. An imported passport is read-only here (no private key).</p>
+                <label class="sr-only" for="import-json">Passport JSON</label>
+                <textarea id="import-json" rows="5" placeholder='{ "metadata": { ... }, "tools": [ ... ], "passport": { ... } }'></textarea>
+                <button class="btn btn-ghost" type="button" id="import-btn">Verify seal &amp; import</button>
+                <p id="import-result" class="mini-result" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="keyring">
+            <div class="keyring-head">
+              <div>
+                <h3 class="panel-title">Your keyring <span class="count-badge" id="keyring-count">0</span></h3>
+                <p class="panel-sub">Passports made or imported in this browser. Signing keys live in IndexedDB and never leave the browser.</p>
+              </div>
+            </div>
+            <p id="keyring-empty" class="empty-note">No passports yet. Forge one above, or import a passport file.</p>
+            <div id="keyring-list" class="keyring-list"></div>
+          </div>
+        </div>
+
+        <!-- ---------------- VERIFY ---------------- -->
+        <div id="panel-verify" class="tab-panel" role="tabpanel" aria-labelledby="tab-verify" hidden>
+          <div class="verify-grid">
+            <form id="verify-form" class="form-card" novalidate>
+              <h3 class="panel-title">Check a signed reply</h3>
+              <p class="panel-sub">Paste an <code>ap1.</code> token, a link with <code>#verify=</code>, or the envelope JSON. The verifier finds the sender's passport, checks both wax seals, the directory, revocation and dates — then tells you in plain words.</p>
+              <label for="verify-input">Signed message</label>
+              <textarea id="verify-input" rows="4" placeholder="ap1.…  or  https://your.site/#verify=ap1.…"></textarea>
+              <details class="optional-box">
+                <summary>External agent? Add its passport</summary>
+                <div class="field">
+                  <label for="verify-passport-url">Passport URL (optional)</label>
+                  <input id="verify-passport-url" type="url" placeholder="https://other.site/passports/agent.json" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="verify-passport-json">Or paste the passport JSON (overrides the URL; needed for agents hosted outside this site)</label>
+                  <textarea id="verify-passport-json" rows="4" placeholder='{ "metadata": {...}, "tools": [...], "passport": {...} }'></textarea>
+                </div>
+              </details>
+              <div class="btn-row">
+                <button class="btn btn-primary" type="submit">Verify message</button>
+                <button class="btn btn-quiet" type="button" id="verify-sample">Try a sample: the rogue clone</button>
+              </div>
+            </form>
+            <div id="verify-result" class="result-card" aria-live="polite" hidden></div>
+          </div>
+
+          <div class="compose-grid">
+            <form id="compose-form" class="form-card" novalidate>
+              <h3 class="panel-title">Seal a reply as your agent</h3>
+              <p class="panel-sub">Pick a passport with a signing key in this browser, write the reply, and seal it. Share the token or link as text — another browser can then verify who sent it.</p>
+              <div class="field">
+                <label for="compose-agent">Sign as</label>
+                <select id="compose-agent"><option value="">No passports with a key yet</option></select>
+              </div>
+              <div class="field">
+                <label for="compose-message">Message</label>
+                <textarea id="compose-message" rows="3" placeholder="e.g. Your draft is saved. I did not share it with anyone."></textarea>
+              </div>
+              <p id="compose-error" class="alert alert-bad" role="alert" hidden></p>
+              <button class="btn btn-primary" type="submit">Seal &amp; share</button>
+            </form>
+            <div id="compose-result" class="result-card" aria-live="polite" hidden></div>
+          </div>
+        </div>
+
+        <!-- ---------------- DIRECTORY ---------------- -->
+        <div id="panel-directory" class="tab-panel" role="tabpanel" aria-labelledby="tab-directory" hidden>
+          <div class="dir-head">
+            <div>
+              <h3 class="panel-title">Trust directory</h3>
+              <p class="panel-sub">Every passport is scored from 0 to 100 and ranked, with every point and deduction written out. A bad seal, a revoked key or an identity conflict caps the score at 15, so a pretty score can never hide a bad passport. The scoring rules are in <code>js/passport.js</code> — read them and disagree if you like.</p>
+            </div>
+            <button class="btn btn-ghost" type="button" id="directory-refresh">Re-score</button>
+          </div>
+          <p id="directory-status" class="mini-result" role="status"></p>
+          <div class="table-wrap">
+            <table class="dir-table">
+              <thead>
+                <tr><th scope="col">Rank</th><th scope="col">Agent</th><th scope="col">Trust score</th><th scope="col">Why</th></tr>
+              </thead>
+              <tbody id="directory-rows"></tbody>
+            </table>
+          </div>
+          <p class="dir-legend">Score parts: valid wax seal 25 · listed in the signed directory with the same key 20 · inside validity dates 15 · not revoked 15 · declares limits 10 · contact rule 3–5 · capabilities 2–10 (read-only 10, write 6, irreversible 2) · modern key algorithm 3–5 · key fingerprint matches 5.</p>
+        </div>
+      </section>
+
+      <!-- ================================================================ ASSISTANT -->
+      <section id="assistant" class="section assistant" aria-labelledby="assistant-heading">
+        <div class="section-head">
+          <p class="eyebrow">The agent network · bring your own key</p>
+          <h2 id="assistant-heading">Ask the Passport Desk</h2>
+          <p class="section-sub">This is a live open agent network running in your browser, published in <code>agent_passport.network.json</code> and described by <code>agent-manifest.json</code>. Its four agents use the workbench's own tools (<code>website_*</code> actions) to look up passports, verify seals, rank trust and seal a reply for you. Add your own OpenAI-compatible key in <strong>⚙ AI model settings</strong> below; the key stays in this browser and goes only to the provider you choose. The demo above needs no key at all.</p>
+        </div>
+        <p class="assistant-note">Your chat messages and the page data an agent reads go to the LLM provider you choose in the settings below. The site owner pays for no model calls and never sees your key. Anything that cannot be undone (like revoking a passport) asks you first.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use every tool on this page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+        <div class="assistant-ideas">
+          <p class="mini-title">Try asking</p>
+          <ul>
+            <li>"Which agents in the directory can I trust most, and why?"</li>
+            <li>"Was this reply really sealed by Aria? <code>ap1.…</code> (paste a demo token)"</li>
+            <li>"Forge a passport for my study-buddy agent. It reads notes and makes flashcards; it must never share my notes."</li>
+            <li>"Seal this reply as my agent: My notes are sorted and ready."</li>
+            <li>"Revoke my agent's passport in this browser because my laptop was lost."</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================================================================ SPEC -->
+      <section id="spec" class="section" aria-labelledby="spec-title">
+        <div class="section-head">
+          <p class="eyebrow">Built on the open spec</p>
+          <h2 id="spec-title">Worldwide Agentic Web MVP 0.2 — requirement by requirement</h2>
+          <p class="section-sub">Agent Passport is a static site that follows Cognizant AI Lab's MVP profile. Every public artifact is an ordinary JSON file served over HTTPS with CORS headers.</p>
+        </div>
+        <div class="spec-grid">
+          <article class="spec-card">
+            <h3>Published artifacts</h3>
+            <ul>
+              <li><a href="agent-manifest.json"><code>agent-manifest.json</code></a> — lists the <code>agent_passport</code> network (front agent, network file, LLM router, peer policy, actions).</li>
+              <li><a href="agent_passport.network.json"><code>agent_passport.network.json</code></a> — resolved Neuro SAN-style data model: 4 agents with instructions and tools.</li>
+              <li><a href="passports/index.json"><code>passports/index.json</code></a> — signed trust directory of published agent passports.</li>
+              <li><a href="passports/revocations.json"><code>passports/revocations.json</code></a> — signed revocation list.</li>
+              <li><a href="links.json"><code>links.json</code></a> — peer-network link map (no external peers are bound; peer policy is closed).</li>
+            </ul>
+          </article>
+          <article class="spec-card">
+            <h3>Browser execution &amp; grounded tools</h3>
+            <ul>
+              <li>The published network runs in JavaScript in the visitor's browser through the reference nsDeploy runtime in <code>runtime/</code>.</li>
+              <li>Agents call the site's own registered actions (<code>website_get_passport_state</code>, <code>website_verify_signed_message</code>, <code>website_rank_trust</code>, <code>website_lookup_passport</code>, <code>website_create_passport</code>, <code>website_sign_reply</code>, <code>website_revoke_passport</code>).</li>
+              <li>Schema validation before every call. The irreversible action (<code>revoke_passport</code>) opens a confirmation dialog first; the model cannot skip it.</li>
+              <li>Execution is bounded: step limit, 90-second turn clock, closed peer policy.</li>
+            </ul>
+          </article>
+          <article class="spec-card">
+            <h3>Pluggable inference &amp; privacy</h3>
+            <ul>
+              <li>Default router metadata in the manifest (hosted Otari); BYOK panel for Otari, OpenAI, OpenRouter, Google, and any OpenAI-compatible router URL + model.</li>
+              <li>Keys are kept in the browser's localStorage, sent only to the chosen router, never put in URLs, prompts, agent files or traces.</li>
+              <li>No peer networks are contacted, so the caller's key can never reach a peer.</li>
+              <li>Private signing keys stay in the owner's browser as non-extractable Web Crypto keys (IndexedDB).</li>
+            </ul>
+          </article>
+          <article class="spec-card">
+            <h3>Trust &amp; safety beyond the MVP</h3>
+            <ul>
+              <li>Canonical JSON + Ed25519 (ECDSA P-256 fallback) self-seals on passports, replies, directory and revocation list.</li>
+              <li>Fail-closed verification: malformed → unknown → wrong key → tampered → revoked → expired → valid.</li>
+              <li>Every verdict shows the exact check list in plain words; no hidden scoring.</li>
+              <li>Static-only: no backend, no database, no paid service, no analytics.</li>
+            </ul>
+          </article>
+        </div>
+        <div class="doc-links">
+          <a class="btn btn-ghost" href="https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md" rel="noopener">Read the MVP spec ↗</a>
+          <a class="btn btn-ghost" href="README.md">README</a>
+          <a class="btn btn-ghost" href="ARCHITECTURE.md">Architecture</a>
+          <a class="btn btn-ghost" href="SUBMISSION.md">Submission notes</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>
+        <strong>Agent Passport</strong> · MIT License · Built by Pushpit Maggo for the Cognizant Open Agentic Web Challenge.
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/pmg65247/agent-passport" rel="noopener">Source on GitHub</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </body>
+</html>

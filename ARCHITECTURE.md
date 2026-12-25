@@ -159,3 +159,126 @@ No build step is required to host. Optional rebuilds:
 - `SITE_URL=https://your.site node scripts/build-fixtures.mjs` — regenerates `passports/*`.
 
 Required host headers are listed in the README (CORS on public JSON, worker CSP, HTTPS).
+
+## Trust lab (tab 5) — modules and data flow
+
+The Trust lab is additive: `js/upgrades.js` renders `#panel-upgrades` when `index.html` loads (`css/upgrades.css`, `vendor/qrcode.js`), and uses `App.page` for data, keys and helpers. The original workbench files are unchanged except for the tab button, the panel container and the new script/link tags. Tab switching already loops over `.tab-btn[data-tab]`, so `5 · Trust lab` works without changes to `js/app.js`.
+
+```text
+                        ┌────────────────────── js/upgrades.js (Trust lab UI) ──────────────────────┐
+                        │  notary card · cross-site card · rotation+endorsements · policies ·      │
+                        │  diff · printable card+QR · publish · peer network · interop info       │
+                        └───┬───────────┬────────────┬──────────────┬─────────────┬────────────────┘
+                            │           │            │              │             │
+                    js/notary.js  js/crossfetch.js  js/chain.js   js/policy.js  js/diff.js, js/interop.js
+                            │           │            │              │             │
+      notary/log.json,      │     fetch(1 URL)   verifyWithHistory  rankUnderPolicy  networkFromPassport
+      notary/checkpoint.json│     + PinStore     createRotation     applyPolicy      diffPassports
+                            │     (localStorage)  Endorsement        (endorsement    vendor/qrcode.js (SVG)
+                            │                     verifyEndorsement   bonus, decay)
+                            └───────────┴────────────┴──────────────┴─────────────┴──── js/passport.js + js/crypto.js
+```
+
+### Notary log format (`urn:agent-passport-notary:1`)
+
+```json
+{
+  "schema": "urn:agent-passport-notary:1",
+  "name": "Agent Passport Notary",
+  "created_at": "…",
+  "notary_key": { "algorithm": "Ed25519", "key_id": "…", "public_key_jwk": { … } },
+  "entries": [
+    { "seq": 1, "prev_hash": "<hash of entry 0>", "type": "revocation", "recorded_at": "…",
+      "payload": { "passport_id": "quiz-sprite", "key_id": "…", "revoked_at": "…", "reason": "…" },
+      "hash": "base64url(SHA-256(canonical{seq, prev_hash, type, recorded_at, payload}))",
+      "signature": { "algorithm": "Ed25519", "value": "notary sig over canonical{…, hash}" } }
+  ]
+}
+```
+
+`verifyNotaryLog()` (fail closed) checks: schema → notary key id equals the key thumbprint → for each entry:
+`seq == index`, `prev_hash == previous entry hash`, known type, non-decreasing `recorded_at`, recomputed hash,
+and the notary signature. `createCheckpoint()` signs `{schema, length, head, computed_at, notary_key_id}`;
+`verifyCheckpoint(checkpoint, log)` checks that signature and that `length`/`head` equal the log. A truncated
+(rolled-back) log still passes `verifyNotaryLog()` on its own, but fails `verifyCheckpoint()` against an
+older checkpoint. `revocationProof(log, id, keyId?)` returns the matching revocation entry plus its index,
+previous hash, hash, chain length and head, or `{ok: false}` when the log is broken or has no such entry.
+
+### Rotation-aware verification (`verifyWithHistory`, js/chain.js)
+
+```text
+verifySignedMessage(input, deps)                    ── status != wrong_key ──► return result (rotation: null)
+        │ status == wrong_key and passport + envelope loaded
+        ▼
+find rotation record: passport_id == passport.id AND old_key_id == envelope.key_id AND new_key_id == current key_id
+        │ none → return the original CAUGHT result
+        ▼
+verifyRotationRecord(record): key ids match thumbprints; old key signed; new key signed; rotated_at readable
+        │ invalid → CAUGHT
+        ▼
+old_key_revoked? (revocation list / local revocations name old_key_id) ── yes → REVOKED
+        │
+        ├─ envelope.sent_at > rotated_at + 5 min ──► CAUGHT (retired key may not sign new replies)
+        │
+        ▼
+verify reply seal under record.old_public_key_jwk ── bad → TAMPERED
+        │ good → VALID ("sealed by retired key before rotation"); checks gain `rotation` and
+        │          `reply_seal` is relabelled "Reply wax seal (retired key)"
+```
+
+### Endorsements (`urn:agent-passport-endorsement:1`)
+
+`{schema, from:{passport_id,key_id}, to:{passport_id,key_id}, statement, issued_at, expires_at, signature}`.
+`verifyEndorsement()` loads the endorser passport, requires its id/key to match `from`, checks the endorser's
+own wax seal, verifies the signature over the canonical endorsement without `signature`, and rejects an
+endorsement past `expires_at`. `endorsementsFor()` returns only endorsements aimed at the target's current key.
+
+### Policies (`js/policy.js`)
+
+`applyPolicy(scoredEntry, policyName, {now, endorsements, endorsementDeps})` → `{score, grade, decay,
+endorsement_bonus, blocked, blocked_reasons, adjustments, endorsements}`. Score = base − decay + bonus,
+clamped 0–100; if any policy rule blocks (unlisted contact when required, write/irreversible capability when
+disallowed, older than `maxAgeDays`) the score is capped at 25 and the grade becomes "Blocked by your policy".
+`rankUnderPolicy()` re-ranks and puts blocked passports last. `policy.rankUnderPolicy` / `applyPolicy` never
+mutates the base ranking.
+
+### Cross-site fetch and pins (`js/crossfetch.js`)
+
+`consentText(url)` refuses non-https URLs (except localhost / 127.0.0.1 / [::1]) and returns the exact
+consent lines. `fetchExternalPassport(url, {confirm, fetchImpl, pins, now})` requires `confirm(consent)` to
+return true, then does one `GET` with `credentials: "omit"`, `cache: "no-store"`; validates shape, checks the
+passport's own seal, and only then calls `pins.observe(origin, id, key_id, now)`. `PinStore` keeps one record
+per `<origin>|<passport_id>` in localStorage under `agent-passport:pin:`; `observe` returns
+`new`, `same` or `changed` (the pin is left unchanged until the visitor calls `accept`). `verifyExternalReply()`
+wraps fetch + pin + `verifySignedMessage` with the fetched passport preloaded, no directory and no hosted
+revocation list; the "registered identity" check is relabelled "Passport from another site" so the trust
+anchors (the passport seal and the local pin) are stated plainly. No other origin is ever contacted by the
+main verifier or by any agent action.
+
+### Interop (`js/interop.js`, `tools/mcp-server.mjs`, `.well-known/agent-card.json`)
+
+- `networkFromPassport(passport, {url})` returns `{metadata, tools:[one agent], passport:{public summary}}`.
+  It is data-only: no private key, no `public_key_jwk`, no `signature`; tested.
+- A2A card at `.well-known/agent-card.json`, generated by `scripts/build-upgrades.mjs` (A2A 0.3 fields:
+  `name`, `description`, `url`, `version`, `capabilities`, `defaultInputModes`, `defaultOutputModes`, `skills`).
+- `tools/mcp-server.mjs`: newline-delimited JSON-RPC 2.0 on stdin/stdout. Handles `initialize`,
+  `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `resources/list`; unknown methods return
+  JSON-RPC error −32601, unknown tools return `isError: true`. Tools: `lookup_passport`,
+  `verify_signed_message`, `rank_trust`, `prove_revocation`. It reads only files under `AGENT_PASSPORT_ROOT`
+  (default: the repo root), refuses paths outside it and URLs on other origins, has no network code and
+  writes nothing (tested by string check and by spawning it).
+
+### Browser storage added
+
+| Key | Contents |
+| --- | --- |
+| `agent-passport:rotations` | Rotation records made in this browser (array), used by `verifyWithHistory`. |
+| `agent-passport:pin:<origin>\|<passport_id>` | `{origin, passport_id, key_id, first_seen, last_seen, seen_count}`. |
+| `agent-passport:passports` | Existing keyring list; a rotation replaces that passport's document in place (new key, new seal). |
+
+### Static files added
+
+`notary/log.json`, `notary/checkpoint.json`, `passports/rotations.json`, `passports/endorsements.json`,
+`passports/kepler-notes.json`, `passports/kepler-notes.v1.json`, `passports/atlas-brief.json`,
+`passports/upgrades-demo.json`, `.well-known/agent-card.json`, `vendor/qrcode.js` (+ licence).
+`SITE_URL` and the scripts stay relative, so the same files work at a domain root or a subpath.

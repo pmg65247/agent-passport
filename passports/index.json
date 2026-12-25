@@ -1,0 +1,71 @@
+{
+  "schema": "urn:agent-passport-directory:1",
+  "name": "Agent Passport Trust Directory",
+  "updated_at": "2026-12-25T07:15:12.463Z",
+  "directory_key": {
+    "algorithm": "Ed25519",
+    "key_id": "BP0hNgNTaAva6qqs7biJoM3POdZ-xubyvmkXThWvlcQ",
+    "public_key_jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "FOUaO-0xOlOi5rqQd3eZuGhqFgcsjll6nLzvBfYfzIw"
+    }
+  },
+  "entries": [
+    {
+      "id": "aria-research",
+      "name": "Aria Research Assistant",
+      "owner": "Open Knowledge Lab",
+      "url": "passports/aria-research.json",
+      "key_id": "PBddgz1-3pbrvNwu5Gl3ZNsP3gqXQ77OHl2FQ0L723I",
+      "algorithm": "Ed25519",
+      "status": "active",
+      "note": "Active passport."
+    },
+    {
+      "id": "ledger-guard",
+      "name": "Ledger Guard",
+      "owner": "Northstar Cooperative",
+      "url": "passports/ledger-guard.json",
+      "key_id": "E1NhyyRjWK6CXp_ZMLzAxXq_OMKEFHrlUAxI0DN3SZ4",
+      "algorithm": "Ed25519",
+      "status": "active",
+      "note": "Active passport."
+    },
+    {
+      "id": "nova-tutor",
+      "name": "Nova Tutor",
+      "owner": "Bright Path Learning",
+      "url": "passports/nova-tutor.json",
+      "key_id": "VVuBcw2EMk15ghvO8g2djL3ZAlQsnJSnatuKn2ecPCI",
+      "algorithm": "Ed25519",
+      "status": "active",
+      "note": "Active passport."
+    },
+    {
+      "id": "orbit-scheduler",
+      "name": "Orbit Scheduler",
+      "owner": "Fieldstone Events",
+      "url": "passports/orbit-scheduler.json",
+      "key_id": "iTvXNK9PooHDwf67ybHOYdKJtH3hQhvZrnUv4Vhf2Mo",
+      "algorithm": "Ed25519",
+      "status": "expired",
+      "note": "Kept in the directory as an example of an expired passport."
+    },
+    {
+      "id": "quiz-sprite",
+      "name": "Quiz Sprite",
+      "owner": "QuickStudy Apps",
+      "url": "passports/quiz-sprite.json",
+      "key_id": "C2mdJo2ORWTgyShFh-YbFdBYdp5YGjqLCDhxGefpuXE",
+      "algorithm": "Ed25519",
+      "status": "revoked",
+      "note": "Revoked on 2026-11-30. See revocations.json."
+    }
+  ],
+  "signature": {
+    "algorithm": "Ed25519",
+    "created_at": "2026-12-25T07:15:12.463Z",
+    "value": "LbqAtuU30q6U9OBf09wVltMlb8sk83YgpTcvwYAB0rAnBQvAs8hvVB-Zgy3wcY0NlfYprzqjrHuMglpi7qhtCg"
+  }
+}

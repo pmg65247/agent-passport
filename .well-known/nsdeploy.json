@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "agent_passport",
+      "front_man": "passport_concierge",
+      "aliases": [
+        "agent_passport",
+        "passport_concierge"
+      ],
+      "url": "agent_passport"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

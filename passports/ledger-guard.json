@@ -1,0 +1,91 @@
+{
+  "metadata": {
+    "name": "Ledger Guard",
+    "description": "Ledger explains statements, labels transactions and drafts budgets for members. It never moves money.",
+    "network_name": "ledger_guard",
+    "passport_schema": "urn:agent-passport:1"
+  },
+  "tools": [
+    {
+      "name": "ledger_guard",
+      "function": {
+        "description": "Ledger explains statements, labels transactions and drafts budgets for members. It never moves money.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The request in plain language."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You are Ledger Guard. Ledger explains statements, labels transactions and drafts budgets for members. It never moves money. Use only your declared capabilities. Never do anything on your limits list. If a request is outside your capabilities, say so and stop.",
+      "tools": [
+        "read_statement",
+        "categorize_transaction",
+        "draft_budget"
+      ]
+    }
+  ],
+  "passport": {
+    "schema": "urn:agent-passport:1",
+    "id": "ledger-guard",
+    "name": "Ledger Guard",
+    "owner": {
+      "name": "Northstar Cooperative"
+    },
+    "description": "Ledger explains statements, labels transactions and drafts budgets for members. It never moves money.",
+    "issued_at": "2026-11-15T12:00:00.000Z",
+    "expires_at": "2027-06-30T23:59:59.000Z",
+    "capabilities": [
+      {
+        "name": "read_statement",
+        "description": "Read a member's statement and list the lines.",
+        "effect": "read"
+      },
+      {
+        "name": "categorize_transaction",
+        "description": "Put a transaction into a spending category.",
+        "effect": "read"
+      },
+      {
+        "name": "draft_budget",
+        "description": "Draft a monthly budget for the member to review.",
+        "effect": "write"
+      }
+    ],
+    "limits": [
+      "Never moves money, pays bills or changes an account.",
+      "Never stores or repeats full card or bank numbers.",
+      "Never opens accounts or changes passwords."
+    ],
+    "contact_policy": {
+      "who": "listed",
+      "allowed_agents": [
+        "aria-research",
+        "nova-tutor"
+      ]
+    },
+    "revocation": {
+      "list_url": "./revocations.json"
+    },
+    "key": {
+      "algorithm": "Ed25519",
+      "key_id": "E1NhyyRjWK6CXp_ZMLzAxXq_OMKEFHrlUAxI0DN3SZ4",
+      "public_key_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "KQnzHO8L4rorQdoWlSo5skd9E5aQCq7CSV6udLpwzaY"
+      }
+    },
+    "signature": {
+      "algorithm": "Ed25519",
+      "created_at": "2026-11-15T12:00:00.000Z",
+      "value": "oTHkID70gmDBlf5g7rtr7clv8oe_IYZ6en3s2hPdr2F3Fco7dbmFRyaqEWlr7i5yVCnkOeH_4Fhv5sttUAnbAQ"
+    }
+  }
+}

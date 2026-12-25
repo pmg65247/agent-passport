@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "name": "Orbit Scheduler",
+    "description": "Orbit helps small teams find meeting times across time zones.",
+    "network_name": "orbit_scheduler",
+    "passport_schema": "urn:agent-passport:1"
+  },
+  "tools": [
+    {
+      "name": "orbit_scheduler",
+      "function": {
+        "description": "Orbit helps small teams find meeting times across time zones.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The request in plain language."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You are Orbit Scheduler. Orbit helps small teams find meeting times across time zones. Use only your declared capabilities. Never do anything on your limits list. If a request is outside your capabilities, say so and stop.",
+      "tools": [
+        "find_slots",
+        "propose_meeting"
+      ]
+    }
+  ],
+  "passport": {
+    "schema": "urn:agent-passport:1",
+    "id": "orbit-scheduler",
+    "name": "Orbit Scheduler",
+    "owner": {
+      "name": "Fieldstone Events"
+    },
+    "description": "Orbit helps small teams find meeting times across time zones.",
+    "issued_at": "2025-12-01T00:00:00.000Z",
+    "expires_at": "2026-12-01T00:00:00.000Z",
+    "capabilities": [
+      {
+        "name": "find_slots",
+        "description": "Find meeting times that fit several time zones.",
+        "effect": "read"
+      },
+      {
+        "name": "propose_meeting",
+        "description": "Prepare a meeting invite for a person to send.",
+        "effect": "write"
+      }
+    ],
+    "limits": [
+      "Never sends invitations without a person's approval.",
+      "Never reads private calendars."
+    ],
+    "contact_policy": {
+      "who": "anyone"
+    },
+    "revocation": {
+      "list_url": "./revocations.json"
+    },
+    "key": {
+      "algorithm": "Ed25519",
+      "key_id": "iTvXNK9PooHDwf67ybHOYdKJtH3hQhvZrnUv4Vhf2Mo",
+      "public_key_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "Y6XpPgJp7bcnp_EizUuC86sKvMHzwDbwM-rK1pWT2dY"
+      }
+    },
+    "signature": {
+      "algorithm": "Ed25519",
+      "created_at": "2025-12-01T00:00:00.000Z",
+      "value": "uswEfBAZzu_z_uXhJcEH7CMzdZ-sLtXnToIdxE9LIeYBDm__wqcX4XXyaO2RUHIfZWKHK1vwMM5PWzgQnc03Aw"
+    }
+  }
+}

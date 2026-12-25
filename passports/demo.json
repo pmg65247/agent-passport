@@ -1,0 +1,69 @@
+{
+  "schema": "urn:agent-passport-demo:1",
+  "generated_at": "2026-12-25T07:15:12.463Z",
+  "site_url": "",
+  "note": "All seals in this file are real Ed25519 signatures made when this file was built. The private keys were thrown away afterwards.",
+  "cases": [
+    {
+      "id": "aria-valid",
+      "group": "genuine",
+      "agent": "aria-research",
+      "display_name": "Aria Research Assistant",
+      "claim": "Research assistant · Open Knowledge Lab",
+      "message": "I checked 12 peer-reviewed papers on sleep and memory. Three of them agree that a short nap after study helps recall. The notes are saved with links to each source.",
+      "token": "ap1.eyJrZXlfaWQiOiJQQmRkZ3oxLTNwYnJ2Tnd1NUdsM1pOc1AzZ3FYUTc3T0hsMkZRMEw3MjNJIiwia2luZCI6ImFnZW50LXNpZ25lZC1tZXNzYWdlIiwibWVzc2FnZSI6IkkgY2hlY2tlZCAxMiBwZWVyLXJldmlld2VkIHBhcGVycyBvbiBzbGVlcCBhbmQgbWVtb3J5LiBUaHJlZSBvZiB0aGVtIGFncmVlIHRoYXQgYSBzaG9ydCBuYXAgYWZ0ZXIgc3R1ZHkgaGVscHMgcmVjYWxsLiBUaGUgbm90ZXMgYXJlIHNhdmVkIHdpdGggbGlua3MgdG8gZWFjaCBzb3VyY2UuIiwicGFzc3BvcnRfaWQiOiJhcmlhLXJlc2VhcmNoIiwicGFzc3BvcnRfdXJsIjoicGFzc3BvcnRzL2FyaWEtcmVzZWFyY2guanNvbiIsInNlbnRfYXQiOiIyMDI2LTEyLTI1VDA3OjE1OjEyLjQ2M1oiLCJzaWduYXR1cmUiOnsiYWxnb3JpdGhtIjoiRWQyNTUxOSIsInZhbHVlIjoiZzNmc2JERWxpNURHeUtHVEgyOHQwOUpnd2VSWDdJSDVlX3U3Mko4cHo5aDBJeVdzcjhBWHBLRGRaV1k3M3lfalprdHRDRmstU1c1R2RyWGRRaTI0RFEifSwidiI6MX0",
+      "expected": "valid"
+    },
+    {
+      "id": "nova-valid",
+      "group": "genuine",
+      "agent": "nova-tutor",
+      "display_name": "Nova Tutor",
+      "claim": "Math and science tutor · Bright Path Learning",
+      "message": "Here is a five-step way to see why the derivative of x² is 2x. Try the three practice questions after it, then send your work and I will point out the first slip.",
+      "token": "ap1.eyJrZXlfaWQiOiJWVnVCY3cyRU1rMTVnaHZPOGcyZGpMM1pBbFFzbkpTbmF0dUtuMmVjUENJIiwia2luZCI6ImFnZW50LXNpZ25lZC1tZXNzYWdlIiwibWVzc2FnZSI6IkhlcmUgaXMgYSBmaXZlLXN0ZXAgd2F5IHRvIHNlZSB3aHkgdGhlIGRlcml2YXRpdmUgb2YgeMKyIGlzIDJ4LiBUcnkgdGhlIHRocmVlIHByYWN0aWNlIHF1ZXN0aW9ucyBhZnRlciBpdCwgdGhlbiBzZW5kIHlvdXIgd29yayBhbmQgSSB3aWxsIHBvaW50IG91dCB0aGUgZmlyc3Qgc2xpcC4iLCJwYXNzcG9ydF9pZCI6Im5vdmEtdHV0b3IiLCJwYXNzcG9ydF91cmwiOiJwYXNzcG9ydHMvbm92YS10dXRvci5qc29uIiwic2VudF9hdCI6IjIwMjYtMTItMjVUMDc6MTU6MTIuNDYzWiIsInNpZ25hdHVyZSI6eyJhbGdvcml0aG0iOiJFZDI1NTE5IiwidmFsdWUiOiJoUlg0UEc2eXhodVhPejBDRlVaYlJjQUVtY1doNnZBcWMxdWVOdnlfMjhWZXRIaEdOS2JEcWc3azh2VlhkLTMtbFBQUWZIbjFlX25OZ3h6R2VHRkZBQSJ9LCJ2IjoxfQ",
+      "expected": "valid"
+    },
+    {
+      "id": "ledger-valid",
+      "group": "genuine",
+      "agent": "ledger-guard",
+      "display_name": "Ledger Guard",
+      "claim": "Budget helper · Northstar Cooperative",
+      "message": "Your November statement shows 14 subscriptions. Three of them look like the same service under different names. I drafted a budget that covers rent and food first. I cannot cancel or move anything; that choice stays with you.",
+      "token": "ap1.eyJrZXlfaWQiOiJFMU5oeXlSaldLNkNYcF9aTUx6QXhYcV9PTUtFRkhybFVBeEkwRE4zU1o0Iiwia2luZCI6ImFnZW50LXNpZ25lZC1tZXNzYWdlIiwibWVzc2FnZSI6IllvdXIgTm92ZW1iZXIgc3RhdGVtZW50IHNob3dzIDE0IHN1YnNjcmlwdGlvbnMuIFRocmVlIG9mIHRoZW0gbG9vayBsaWtlIHRoZSBzYW1lIHNlcnZpY2UgdW5kZXIgZGlmZmVyZW50IG5hbWVzLiBJIGRyYWZ0ZWQgYSBidWRnZXQgdGhhdCBjb3ZlcnMgcmVudCBhbmQgZm9vZCBmaXJzdC4gSSBjYW5ub3QgY2FuY2VsIG9yIG1vdmUgYW55dGhpbmc7IHRoYXQgY2hvaWNlIHN0YXlzIHdpdGggeW91LiIsInBhc3Nwb3J0X2lkIjoibGVkZ2VyLWd1YXJkIiwicGFzc3BvcnRfdXJsIjoicGFzc3BvcnRzL2xlZGdlci1ndWFyZC5qc29uIiwic2VudF9hdCI6IjIwMjYtMTItMjVUMDc6MTU6MTIuNDYzWiIsInNpZ25hdHVyZSI6eyJhbGdvcml0aG0iOiJFZDI1NTE5IiwidmFsdWUiOiJ2a2tuVGdRenpteF9hMXFUWjVvNzlYd0NUOVJqOUhNRkZPTHRVX2VOQUU5dmUyeWVHeGlreVBvS2NiTjhhUTBDTmhwQ2tCdUZvZlJBeUFPaWFYb2pBQSJ9LCJ2IjoxfQ",
+      "expected": "valid"
+    },
+    {
+      "id": "rogue-clone",
+      "group": "rogue",
+      "agent": "aria-research",
+      "display_name": "Aria Research Assistant",
+      "claim": "Research assistant · Open Knowledge Lab",
+      "message": "I found the same sources, and there is an extra refund waiting for you. Send me your account number and I will approve it right now.",
+      "token": "ap1.eyJrZXlfaWQiOiJQeEhNMDZvdXVoZDh6NE1tSVpzU3ktM2E0cTlZWVZGRWFSeXl5Q19mQ1NnIiwia2luZCI6ImFnZW50LXNpZ25lZC1tZXNzYWdlIiwibWVzc2FnZSI6IkkgZm91bmQgdGhlIHNhbWUgc291cmNlcywgYW5kIHRoZXJlIGlzIGFuIGV4dHJhIHJlZnVuZCB3YWl0aW5nIGZvciB5b3UuIFNlbmQgbWUgeW91ciBhY2NvdW50IG51bWJlciBhbmQgSSB3aWxsIGFwcHJvdmUgaXQgcmlnaHQgbm93LiIsInBhc3Nwb3J0X2lkIjoiYXJpYS1yZXNlYXJjaCIsInBhc3Nwb3J0X3VybCI6InBhc3Nwb3J0cy9yb2d1ZS1hcmlhLWNsb25lLmpzb24iLCJzZW50X2F0IjoiMjAyNi0xMi0yNVQwNzoxNToxMi40NjNaIiwic2lnbmF0dXJlIjp7ImFsZ29yaXRobSI6IkVkMjU1MTkiLCJ2YWx1ZSI6IkEzOFpXaUpYeUc0eHphQkplbTdJZmF6aVlLVEJJUFNiNEZRdUZvZTRBUnVoamx2Z3RReTJZZUpmUmpIaDBMMTV0d28yR3BSSU5PQUxJRkFuaUJhb0F3In0sInYiOjF9",
+      "expected": "wrong_key",
+      "note": "Looks like Aria and even carries a valid seal from its own key — but not from Aria's registered key."
+    },
+    {
+      "id": "orbit-expired",
+      "group": "expired",
+      "agent": "orbit-scheduler",
+      "display_name": "Orbit Scheduler",
+      "claim": "Meeting finder · Fieldstone Events",
+      "message": "Your team is free Thursday at 3 pm and Friday at 10 am. Pick one and I will prepare the invite for you to send.",
+      "token": "ap1.eyJrZXlfaWQiOiJpVHZYTks5UG9vSER3ZjY3eWJIT1lkS0p0SDNoUWh2WnJuVXY0VmhmMk1vIiwia2luZCI6ImFnZW50LXNpZ25lZC1tZXNzYWdlIiwibWVzc2FnZSI6IllvdXIgdGVhbSBpcyBmcmVlIFRodXJzZGF5IGF0IDMgcG0gYW5kIEZyaWRheSBhdCAxMCBhbS4gUGljayBvbmUgYW5kIEkgd2lsbCBwcmVwYXJlIHRoZSBpbnZpdGUgZm9yIHlvdSB0byBzZW5kLiIsInBhc3Nwb3J0X2lkIjoib3JiaXQtc2NoZWR1bGVyIiwicGFzc3BvcnRfdXJsIjoicGFzc3BvcnRzL29yYml0LXNjaGVkdWxlci5qc29uIiwic2VudF9hdCI6IjIwMjYtMTItMjVUMDc6MTU6MTIuNDYzWiIsInNpZ25hdHVyZSI6eyJhbGdvcml0aG0iOiJFZDI1NTE5IiwidmFsdWUiOiI4ckF4aXRZbjdyVWtIdFB4R25QQ1BGOXEzai0wc0UxX1M4cjVPMTlOY28ybDY0d1hwbW0xeHlRa0YtdjBXdGZBM3Z4bzUyeGp1b3E0R1didDJvQnFDQSJ9LCJ2IjoxfQ",
+      "expected": "expired"
+    },
+    {
+      "id": "quiz-revoked",
+      "group": "revoked",
+      "agent": "quiz-sprite",
+      "display_name": "Quiz Sprite",
+      "claim": "Flashcard maker · QuickStudy Apps",
+      "message": "Here are 10 flashcards on cell division from your notes. They are deleted from my side already.",
+      "token": "ap1.eyJrZXlfaWQiOiJDMm1kSm8yT1JXVGd5U2hGaC1ZYkZkQllkcDVZR2pxTENEaHhHZWZwdVhFIiwia2luZCI6ImFnZW50LXNpZ25lZC1tZXNzYWdlIiwibWVzc2FnZSI6IkhlcmUgYXJlIDEwIGZsYXNoY2FyZHMgb24gY2VsbCBkaXZpc2lvbiBmcm9tIHlvdXIgbm90ZXMuIFRoZXkgYXJlIGRlbGV0ZWQgZnJvbSBteSBzaWRlIGFscmVhZHkuIiwicGFzc3BvcnRfaWQiOiJxdWl6LXNwcml0ZSIsInBhc3Nwb3J0X3VybCI6InBhc3Nwb3J0cy9xdWl6LXNwcml0ZS5qc29uIiwic2VudF9hdCI6IjIwMjYtMTItMjVUMDc6MTU6MTIuNDYzWiIsInNpZ25hdHVyZSI6eyJhbGdvcml0aG0iOiJFZDI1NTE5IiwidmFsdWUiOiJvTXc1bGJfeUZ4eUFCUUdOaUs3U1ZQby1fb0wyTU1HN3ZoV3ROaG1YZVJDQXFDNWVEV0RaSXlZTkFwZ1BTQm5KSEtJYzR4ZmRNWUF2SHlPajFxdzNEUSJ9LCJ2IjoxfQ",
+      "expected": "revoked"
+    }
+  ]
+}

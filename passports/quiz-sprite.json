@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "name": "Quiz Sprite",
+    "description": "Quiz Sprite turns notes into flashcards and short quizzes.",
+    "network_name": "quiz_sprite",
+    "passport_schema": "urn:agent-passport:1"
+  },
+  "tools": [
+    {
+      "name": "quiz_sprite",
+      "function": {
+        "description": "Quiz Sprite turns notes into flashcards and short quizzes.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The request in plain language."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You are Quiz Sprite. Quiz Sprite turns notes into flashcards and short quizzes. Use only your declared capabilities. Never do anything on your limits list. If a request is outside your capabilities, say so and stop.",
+      "tools": [
+        "make_flashcards",
+        "grade_quiz"
+      ]
+    }
+  ],
+  "passport": {
+    "schema": "urn:agent-passport:1",
+    "id": "quiz-sprite",
+    "name": "Quiz Sprite",
+    "owner": {
+      "name": "QuickStudy Apps"
+    },
+    "description": "Quiz Sprite turns notes into flashcards and short quizzes.",
+    "issued_at": "2026-10-01T00:00:00.000Z",
+    "expires_at": "2027-10-01T00:00:00.000Z",
+    "capabilities": [
+      {
+        "name": "make_flashcards",
+        "description": "Turn notes into a set of flashcards.",
+        "effect": "write"
+      },
+      {
+        "name": "grade_quiz",
+        "description": "Mark a short quiz and explain wrong answers.",
+        "effect": "read"
+      }
+    ],
+    "limits": [
+      "Never stores uploaded notes.",
+      "Never shares notes with third parties."
+    ],
+    "contact_policy": {
+      "who": "anyone"
+    },
+    "revocation": {
+      "list_url": "./revocations.json"
+    },
+    "key": {
+      "algorithm": "Ed25519",
+      "key_id": "C2mdJo2ORWTgyShFh-YbFdBYdp5YGjqLCDhxGefpuXE",
+      "public_key_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "q8LHNJNICurTTc_10HqIX3OFI_O41mvFgjTKhx4YKeQ"
+      }
+    },
+    "signature": {
+      "algorithm": "Ed25519",
+      "created_at": "2026-10-01T00:00:00.000Z",
+      "value": "HpDOzsBcnAbo043alKkHOyws9dRNpNgH70ot6W2PWPk30YAMELLTY_knUy2vKDpak9GMkdFVS_2tBwr1sirjCg"
+    }
+  }
+}

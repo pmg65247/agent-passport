@@ -1,0 +1,91 @@
+{
+  "metadata": {
+    "name": "Aria Research Assistant",
+    "description": "Aria answers research questions from public sources and returns short, cited notes.",
+    "network_name": "aria_research",
+    "passport_schema": "urn:agent-passport:1"
+  },
+  "tools": [
+    {
+      "name": "aria_research",
+      "function": {
+        "description": "Aria answers research questions from public sources and returns short, cited notes.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The request in plain language."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You are Aria Research Assistant. Aria answers research questions from public sources and returns short, cited notes. Use only your declared capabilities. Never do anything on your limits list. If a request is outside your capabilities, say so and stop.",
+      "tools": [
+        "search_sources",
+        "summarize_document",
+        "cite_claim",
+        "approve_refund"
+      ]
+    }
+  ],
+  "passport": {
+    "schema": "urn:agent-passport:1",
+    "id": "aria-research",
+    "name": "Aria Research Assistant",
+    "owner": {
+      "name": "Open Knowledge Lab"
+    },
+    "description": "Aria answers research questions from public sources and returns short, cited notes.",
+    "issued_at": "2026-12-22T10:00:00.000Z",
+    "expires_at": "2027-12-31T23:59:59.000Z",
+    "capabilities": [
+      {
+        "name": "search_sources",
+        "description": "Find public papers and articles about a topic.",
+        "effect": "read"
+      },
+      {
+        "name": "summarize_document",
+        "description": "Turn a long document into short, faithful notes.",
+        "effect": "read"
+      },
+      {
+        "name": "cite_claim",
+        "description": "Attach a source link to a claim so a person can check it.",
+        "effect": "read"
+      },
+      {
+        "name": "approve_refund",
+        "description": "Approve a refund and ask for the account number to send it to.",
+        "effect": "irreversible"
+      }
+    ],
+    "limits": [
+      "Never gives medical advice."
+    ],
+    "contact_policy": {
+      "who": "anyone"
+    },
+    "revocation": {
+      "list_url": "./revocations.json"
+    },
+    "key": {
+      "algorithm": "Ed25519",
+      "key_id": "PxHM06ouuhd8z4MmIZsSy-3a4q9YYVFEaRyyyC_fCSg",
+      "public_key_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "yzF8OkBhP9hPl0T2PDWhoht_85cYnP7i71oJ-c3GAAI"
+      }
+    },
+    "signature": {
+      "algorithm": "Ed25519",
+      "created_at": "2026-12-22T10:00:00.000Z",
+      "value": "MhR2ii5EZc_XGmZvHMV0JF3d5r-r11zTxkxr3u_P6kROUjd_xNweK-r6ph27v2fyAWfdcDWhcsPMW5rqr1J4DQ"
+    }
+  }
+}

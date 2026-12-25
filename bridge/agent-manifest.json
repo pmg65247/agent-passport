@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "agent_passport"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
